@@ -4,6 +4,9 @@ A browser platformer set on a game-day night in uptown Charlotte.
 
 **▶ Play: https://davshe06.github.io/CharlotteMan/**
 
+![Charlotte Man running the route uptown, with refs on the turf, the light rail viaduct
+behind him and the skyline beyond.](assets/screenshot.png)
+
 Game day in the Queen City, and the big screen has gone rogue. Whistle-happy referees have
 the run of Tryon Street and there are hornets in the air over the light rail. Tackle them,
 throw a pass, slam one home, bank the crowns, take down Jumbotron Max and reach the Crown

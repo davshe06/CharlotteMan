@@ -17,7 +17,9 @@ import { context, bus } from './audio.js';
 
 const LOOKAHEAD_MS = 25;      // how often we top up the queue
 const SCHEDULE_AHEAD = 0.14;  // seconds of music queued at any moment
-const VOLUME = 0.13;          // sits under the sfx, which peak around 0.06
+const VOLUME = 0.34;          // the whole band; sfx peak around 0.06 and
+                              // cut through on transients, so the score can
+                              // sit level with them without masking them
 
 const _ = null;               // a rest, so the patterns below stay readable
 
@@ -112,7 +114,7 @@ function kick(ac, t) {
   o.type = 'sine';
   o.frequency.setValueAtTime(150, t);
   o.frequency.exponentialRampToValueAtTime(46, t + 0.09);
-  g.gain.setValueAtTime(0.42, t);
+  g.gain.setValueAtTime(0.28, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
   o.connect(g).connect(master);
   o.start(t);
@@ -127,7 +129,7 @@ function scheduleStep(ac, s, t) {
   const root = th.roots[barIx], chord = th.chords[barIx];
 
   const note = th.lead[s];
-  tone(ac, t, note, beat * 1.6, 'square', 0.16);
+  tone(ac, t, note, beat * 1.6, 'square', 0.24);
 
   // Fiddle double stop: on the downbeats, sound the nearest chord tone above
   // the melody as well. Two strings ringing together is most of what makes a
@@ -139,28 +141,28 @@ function scheduleStep(ac, s, t) {
       while (v <= note) v += 12;
       if (best === null || v < best) best = v;
     }
-    if (best !== null && best - note <= 7) tone(ac, t, best, beat * 1.4, 'square', 0.055);
+    if (best !== null && best - note <= 7) tone(ac, t, best, beat * 1.4, 'square', 0.08);
   }
 
   // Boom: the upright bass takes the root on beat one and the fifth on beat
   // three. That alternation is the "boom" half of boom-chuck, and it is what
   // keeps the rhythm walking rather than just thudding.
   if (th.bass.includes(i))
-    tone(ac, t, root + (th.fifth.includes(i) ? 7 : 0), beat * 1.5, 'triangle', 0.32);
+    tone(ac, t, root + (th.fifth.includes(i) ? 7 : 0), beat * 1.5, 'triangle', 0.24);
 
   // Chuck: the mandolin chop, a short full chord on the backbeat.
   if (th.chop.includes(i))
-    for (const n of chord) tone(ac, t, n, beat * 0.45, 'square', 0.04);
+    for (const n of chord) tone(ac, t, n, beat * 0.45, 'square', 0.055);
 
   // Banjo roll: a rolling arpeggio an octave up on every off-sixteenth, so
   // there is always something moving between the melody notes.
   if (th.roll && i % 2 === 1)
-    tone(ac, t, chord[((i - 1) / 2) % chord.length] + 12, beat * 0.5, 'square', 0.035);
+    tone(ac, t, chord[((i - 1) / 2) % chord.length] + 12, beat * 0.5, 'square', 0.05);
 
   // The kit is the part that is not bluegrass. It is what keeps this a game.
   if (th.kick.includes(i)) kick(ac, t);
-  if (th.snare.includes(i)) hit(ac, t, 0.12, 0.18, 1400);
-  if (i % 2 === 0) hit(ac, t, 0.03, i % 4 === 0 ? 0.10 : 0.05, 7000);
+  if (th.snare.includes(i)) hit(ac, t, 0.12, 0.13, 1400);
+  if (i % 2 === 0) hit(ac, t, 0.03, i % 4 === 0 ? 0.05 : 0.03, 7000);
 }
 
 function tick() {

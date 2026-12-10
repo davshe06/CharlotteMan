@@ -166,7 +166,7 @@ function step() {
   if (out.power) player.power = POWER_TICKS;
   if (out.life) state.lives = Math.min(MAX_LIVES, state.lives + 1);
 
-  // The Jumbotron wakes as the player closes on tile 208 and only ever spawns once.
+  // The Jumbotron wakes as the player closes on SPEC.bossAt, and only ever spawns once.
   if (!game.boss && !game.bossDown && player.x > SPEC.bossAt * T - 60) {
     game.boss = makeBoss();
     music.play('boss');
@@ -230,12 +230,23 @@ function draw() {
   syncHud();
 }
 
+// The district under the player's feet. SPEC.zones is ascending, so the last
+// one whose start column has been passed is the one you are standing in.
+function zoneName(x) {
+  const col = x / T;
+  let name = SPEC.name;
+  for (const [start, label] of SPEC.zones) if (col >= start) name = label;
+  return name;
+}
+
 let lastHud = '';
 function syncHud() {
   const s = game.state;
-  const key = `${s.buckets}|${s.crowns}|${s.lives}|${s.time}|${s.pct}`;
+  const zone = game.player ? zoneName(game.player.x) : SPEC.zones[0][1];
+  const key = `${s.buckets}|${s.crowns}|${s.lives}|${s.time}|${s.pct}|${zone}`;
   if (key === lastHud) return;
   lastHud = key;
+  dom.level.textContent = zone;
   dom.buckets.textContent = s.buckets;
   dom.crowns.textContent = s.crowns;
   dom.lives.textContent = '● '.repeat(Math.max(0, s.lives)).trim() || '—';
@@ -333,7 +344,6 @@ dom.vol.addEventListener('change', () => dom.vol.blur());
 // ---- go ----
 
 const loop = createLoop(() => { if (game.screen === 'play') step(); }, draw);
-dom.level.textContent = SPEC.name;
 dom.pause.disabled = true;
 const vol0 = loadVolume();
 dom.vol.value = String(Math.round(vol0 * 100));
@@ -347,5 +357,8 @@ touch.setPlaying(false);
 loadLevel();
 loop.start();
 
-// Debug handle: inspect live game state from the console.
+// Debug handle: inspect live game state from the console. `keys` is on it too,
+// so the player can be driven from the console or a test harness —
+// `charlotteMan.keys.d = true` walks him right.
+game.keys = keys;
 window.charlotteMan = game;

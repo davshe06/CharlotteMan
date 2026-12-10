@@ -1,10 +1,17 @@
-// Procedural chiptune score. No audio files: every note is a scheduled
-// oscillator, so the whole soundtrack costs a few hundred bytes.
+// Procedural chiptune. No audio files: every note is a scheduled oscillator,
+// so the whole soundtrack costs a few hundred bytes.
 //
 // Notes are scheduled ahead of the audio clock rather than fired from a
 // setInterval, because timer jitter would be audible as a stumbling beat.
 // The interval only decides *what* to queue; the AudioContext clock decides
 // when it sounds.
+//
+// The style is bluegrass played by a chiptune band. Three things carry that:
+// a boom-chuck rhythm section (upright bass on beats 1 and 3, mandolin chop
+// on 2 and 4), a banjo roll arpeggiating under the melody on every
+// off-sixteenth, and a fiddle lead that drops into double stops on the
+// downbeats. The drum kit is the part that is not bluegrass at all — it is
+// there to keep it a video game.
 
 import { context, bus } from './audio.js';
 
@@ -14,41 +21,40 @@ const VOLUME = 0.13;          // sits under the sfx, which peak around 0.06
 
 const _ = null;               // a rest, so the patterns below stay readable
 
-// MIDI note numbers. Level theme: a stadium anthem in D — D A Bm G / D A G A,
-// eight bars of sixteenths. The first four bars state the chant low, the last
-// four answer it an octave up, so the loop builds instead of merely repeating.
+// A fiddle tune in G: G C G D / G C D G, eight bars of mostly straight
+// eighths with sixteenth runs on the two turnarounds.
 const LEVEL_LEAD = [
-  74,_,78,_,81,_, _,81, 78,_, _,_, 74,_, _,_,
-  73,_,76,_,81,_, _,79, 76,_, _,_, 73,_, _,_,
-  71,_,74,_,78,_, _,78, 76,_, _,_, 71,_, _,_,
-  67,_,71,_,74,_, _,76, 74,_, _,_, 71,_, _,_,
-  86,_, _,83,81,_,78,_,  74,_,78,_, 81,_,83,_,
-  85,_, _,83,81,_,76,_,  73,_,76,_, 81,_,83,_,
-  83,_, _,81,79,_,74,_,  79,_,83,_, 86,_, _,_,
-  85,_,83,_,81,_,79,_,   78,_,76,_, 74,_, _,_
+  79,_,74,_,71,_,74,_,  79,_,74,_,71,_,67,_,
+  76,_,72,_,67,_,72,_,  76,_,72,_,67,_,72,_,
+  74,_,71,_,67,_,71,_,  74,_,79,_,83,_,79,_,
+  81,_,78,_,74,_,78,_,  81,78,76,74,71,_,69,_,
+  79,_,83,_,86,_,83,_,  79,_,74,_,71,_,74,_,
+  76,_,79,_,84,_,79,_,  76,_,72,_,67,_,72,_,
+  78,_,81,_,86,_,81,_,  78,_,74,_,69,_,74,_,
+  79,_,78,_,76,_,74,_,  71,72,74,76,79,_, _,_
 ];
-const LEVEL_ROOTS  = [38, 45, 47, 43, 38, 45, 43, 45];
-const LEVEL_CHORDS = [[62,66,69],[57,61,64],[59,62,66],[55,59,62],
-                      [62,66,69],[57,61,64],[55,59,62],[57,61,64]];
+const LEVEL_ROOTS  = [43, 48, 43, 50, 43, 48, 50, 43];           // G C G D G C D G
+const LEVEL_CHORDS = [[55,59,62],[60,64,67],[55,59,62],[62,66,69],
+                      [55,59,62],[60,64,67],[62,66,69],[55,59,62]];
 
-// Jumbotron theme: faster, chromatic, with the bass on straight sixteenths and
-// the roots walking down a semitone at a time.
+// Jumbotron theme: an E-minor breakdown. Same band, faster, and the bass
+// gallops on every eighth instead of walking.
 const BOSS_LEAD = [
-  76,_,75,_,76,_,79,_, 78,_,76,_,75,_,76,_,
-  83,_,82,_,83,_,86,_, 85,_,83,_,82,_,83,_,
-  84,_,83,_,84,_,79,_, 76,_,72,_,76,_,79,_,
-  87,_,86,_,87,_,90,_, 87,_,83,_,79,_,75,_
+  76,_,79,_,83,_,79,_,  76,_,83,_,79,_,76,_,
+  83,_,86,_,83,_,79,_,  76,79,83,86,83,_,79,_,
+  79,_,83,_,86,_,83,_,  79,_,76,_,74,_,71,_,
+  78,_,81,_,86,_,81,_,  78,76,74,71,69,_, _,_
 ];
-const BOSS_ROOTS  = [40, 40, 38, 37];
-const BOSS_CHORDS = [[52,55,59],[52,55,59],[50,53,57],[49,52,56]];
+const BOSS_ROOTS  = [40, 40, 43, 38];                            // Em Em G D
+const BOSS_CHORDS = [[55,59,64],[55,59,64],[55,59,62],[62,66,69]];
 
 const THEMES = {
-  // The stomp-stomp-clap kick pattern is what makes it read as a crowd rather
-  // than as a drum machine.
-  level: { bpm: 160, lead: LEVEL_LEAD, roots: LEVEL_ROOTS, chords: LEVEL_CHORDS,
-           kick: [0, 6, 8], snare: [4, 12], drive: false },
-  boss:  { bpm: 176, lead: BOSS_LEAD,  roots: BOSS_ROOTS,  chords: BOSS_CHORDS,
-           kick: [0, 3, 8, 11], snare: [4, 12], drive: true }
+  level: { bpm: 168, lead: LEVEL_LEAD, roots: LEVEL_ROOTS, chords: LEVEL_CHORDS,
+           bass: [0, 8, 14], fifth: [8, 14], chop: [4, 12], roll: true,
+           doubleStop: true, kick: [0, 8], snare: [4, 12] },
+  boss:  { bpm: 186, lead: BOSS_LEAD, roots: BOSS_ROOTS, chords: BOSS_CHORDS,
+           bass: [0, 2, 4, 6, 8, 10, 12, 14], fifth: [6, 14], chop: [4, 12],
+           roll: true, doubleStop: false, kick: [0, 4, 8, 12], snare: [4, 12] }
 };
 
 let master = null, noise = null, timer = 0;
@@ -120,20 +126,40 @@ function scheduleStep(ac, s, t) {
   const i = s % 16;
   const root = th.roots[barIx], chord = th.chords[barIx];
 
-  tone(ac, t, th.lead[s], beat * 1.7, 'square', 0.16);
+  const note = th.lead[s];
+  tone(ac, t, note, beat * 1.6, 'square', 0.16);
 
-  // Bass: straight sixteenths under the boss, a bouncing octave otherwise.
-  if (th.drive) {
-    tone(ac, t, root + (i % 8 >= 6 ? 12 : 0), beat * 0.9, 'triangle', 0.30);
-  } else if (i % 2 === 0) {
-    tone(ac, t, root + (i === 4 || i === 12 ? 12 : 0), beat * 1.7, 'triangle', 0.32);
+  // Fiddle double stop: on the downbeats, sound the nearest chord tone above
+  // the melody as well. Two strings ringing together is most of what makes a
+  // fiddle sound like a fiddle rather than a flute.
+  if (th.doubleStop && note != null && (i === 0 || i === 8)) {
+    let best = null;
+    for (const c of chord) {
+      let v = c;
+      while (v <= note) v += 12;
+      if (best === null || v < best) best = v;
+    }
+    if (best !== null && best - note <= 7) tone(ac, t, best, beat * 1.4, 'square', 0.055);
   }
 
-  // Off-beat chord stabs, the way a third NES channel would fill the gaps.
-  if (i % 2 === 1) tone(ac, t, chord[((i - 1) / 2) % chord.length], beat * 0.8, 'square', 0.05);
+  // Boom: the upright bass takes the root on beat one and the fifth on beat
+  // three. That alternation is the "boom" half of boom-chuck, and it is what
+  // keeps the rhythm walking rather than just thudding.
+  if (th.bass.includes(i))
+    tone(ac, t, root + (th.fifth.includes(i) ? 7 : 0), beat * 1.5, 'triangle', 0.32);
 
+  // Chuck: the mandolin chop, a short full chord on the backbeat.
+  if (th.chop.includes(i))
+    for (const n of chord) tone(ac, t, n, beat * 0.45, 'square', 0.04);
+
+  // Banjo roll: a rolling arpeggio an octave up on every off-sixteenth, so
+  // there is always something moving between the melody notes.
+  if (th.roll && i % 2 === 1)
+    tone(ac, t, chord[((i - 1) / 2) % chord.length] + 12, beat * 0.5, 'square', 0.035);
+
+  // The kit is the part that is not bluegrass. It is what keeps this a game.
   if (th.kick.includes(i)) kick(ac, t);
-  if (th.snare.includes(i)) hit(ac, t, 0.12, 0.20, 1400);
+  if (th.snare.includes(i)) hit(ac, t, 0.12, 0.18, 1400);
   if (i % 2 === 0) hit(ac, t, 0.03, i % 4 === 0 ? 0.10 : 0.05, 7000);
 }
 

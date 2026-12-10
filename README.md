@@ -8,6 +8,9 @@ Game day in the Queen City, and the big screen has gone rogue. Rival blockers, a
 with a grudge and a blimp cam are loose on Tryon Street. Tackle them, drain the buckets,
 bank the crowns, take down Jumbotron Max and reach the Crown before the clock runs out.
 
+The route runs 300 tiles through four districts — the turf, Tryon Street, the Speedway and
+the Hive — before the showdown. The status bar names the district you are standing in.
+
 ## How it plays
 
 Dying does not rewind the level. You restart at the nearest safe ground to where you fell,
@@ -34,8 +37,12 @@ and its t-shirt cannon will knock the fire straight out of him.
 
 ## The score
 
-Both themes are generated at runtime — there are no audio files. There is a driving stadium
-anthem in D, and a faster, more chromatic theme that takes over when Jumbotron Max drops in.
+Both themes are generated at runtime — there are no audio files. The style is bluegrass
+played by a chiptune band: an upright bass walking boom-chuck on beats one and three, a
+mandolin chop on the backbeat, a banjo roll arpeggiating under every off-sixteenth, and a
+fiddle lead that drops into double stops on the downbeats. The level theme is a fiddle tune
+in G over I-IV-V; Jumbotron Max gets a faster E-minor breakdown. The drum kit is the part
+that is not bluegrass at all — it is there to keep this a video game.
 
 ## Controls
 

@@ -1,7 +1,7 @@
 // Player simulation and the particle/popup effect pools.
 // Enemies, boss and pickups arrive in later passes.
 
-import { T, VH, C, SOLID } from './level.js';
+import { T, VH, C, SOLID, SPEC } from './level.js';
 import { sfx } from './audio.js';
 
 export const GRAVITY = 0.44;
@@ -235,11 +235,14 @@ export function stepPickups(p, balls, crowns, fx, out) {
 
 // ---- boss: Jumbotron Max ----
 
-export const BOSS_MIN_X = 210 * T;
-export const BOSS_MAX_X = 230 * T;
+// The arena is the flat ground between where the Jumbotron wakes and the
+// turnstile it guards. Deriving it from the level data means redrawing the
+// level cannot leave the boss patrolling a stretch of ground that moved.
+export const BOSS_MIN_X = (SPEC.bossAt + 2) * T;
+export const BOSS_MAX_X = (SPEC.gate - 4) * T;
 
 export function makeBoss() {
-  return { x: 228 * T, y: 4 * T, home: 4 * T, w: 34, h: 26,
+  return { x: BOSS_MAX_X, y: 4 * T, home: 4 * T, w: 34, h: 26,
            hp: 4, maxHp: 4, t: 0, hit: 0, fire: 90 };
 }
 
@@ -308,5 +311,5 @@ export function stepShots(world, shots, p, fx) {
 
 // The turnstile is a solid column until the boss falls, then the way opens.
 export function openGate(world, gate) {
-  for (let r = 3; r <= 9; r++) world.grid[r][gate] = 0;
+  for (let r = 0; r <= 9; r++) world.grid[r][gate] = 0;
 }

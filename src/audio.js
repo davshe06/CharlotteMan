@@ -56,13 +56,13 @@ export function beepLater(delayMs, f, d, type, vol) {
 
 export const sfx = {
   jump:    () => beep(520, .09, 'square', .04),
-  shelf:   () => beep(150, .05, 'square', .03),
+  bleacher:() => beep(150, .05, 'square', .03),
   crate:   () => beep(1180, .07),
   shield:  () => beep(700, .18, 'triangle'),
   start:   () => beep(660, .08, 'triangle'),
   stomp:   () => beep(760, .07, 'square', .045),
-  coffee:  () => beep(1320, .06, 'square', .03),
-  bitcoin: () => { beep(980, .09, 'triangle', .05); beepLater(90, 1460, .12, 'triangle', .045); },
+  ball:    () => beep(1320, .06, 'square', .03),
+  crown:   () => { beep(980, .09, 'triangle', .05); beepLater(90, 1460, .12, 'triangle', .045); },
   guard:   () => beep(240, .2, 'sawtooth', .04),
   death:   () => beep(300, .5, 'sawtooth', .05),
   win:     () => { beep(880, .12, 'triangle'); beepLater(130, 1320, .22, 'triangle'); },
@@ -70,8 +70,8 @@ export const sfx = {
   bossFire:() => beep(300, .12, 'square', .035),
   bossHit: () => beep(620, .12, 'square', .05),
   bossDown:() => { beep(880, .16, 'triangle'); beepLater(160, 1180, .3, 'triangle'); },
-  giant:   () => { beep(440, .1, 'triangle', .05); beepLater(100, 660, .14, 'triangle', .045); },
-  charge:  () => { beep(660, .1, 'triangle', .06); beepLater(90, 880, .1, 'triangle', .055);
+  drop:    () => { beep(440, .1, 'triangle', .05); beepLater(100, 660, .14, 'triangle', .045); },
+  onFire:  () => { beep(660, .1, 'triangle', .06); beepLater(90, 880, .1, 'triangle', .055);
                    beepLater(180, 1320, .26, 'triangle', .05); },
   discharge:() => { beep(420, .18, 'square', .04); beepLater(120, 260, .24, 'square', .035); },
   life:    () => { beep(784, .1, 'triangle', .055); beepLater(95, 988, .1, 'triangle', .05);

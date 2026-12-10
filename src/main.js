@@ -6,8 +6,8 @@ import { Renderer, makeLeds } from './render.js';
 import { makePlayer, makeFx, stepPlayer, stepFx, makeEnemies, stepEnemies,
          makePickups, stepPickups, makeBoss, stepBoss, stepShots,
          openGate } from './entities.js';
-import { drawEnemy, drawCoffee, drawBit, drawPops, drawBoss, drawShot } from './sprites.js';
-import { GIANT_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
+import { drawEnemy, drawBall, drawCrown, drawPops, drawBoss, drawShot } from './sprites.js';
+import { FIRE_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
          auraVisible, drawAura, drawDrop } from './powerup.js';
 import { sfx, context as audioContext, setVolume } from './audio.js';
 import { loadBests, recordRun, bestsLine, loadMuted, saveMuted,
@@ -23,7 +23,7 @@ const RESPAWN_INVULN = 3 * 60;    // 3 seconds of grace on a fresh life
 const el = id => document.getElementById(id);
 const dom = {
   canvas: el('game'),
-  coffee: el('hud-coffee'), bits: el('hud-bits'),
+  buckets: el('hud-buckets'), crowns: el('hud-crowns'),
   lives: el('hud-lives'), time: el('hud-time'),
   progress: el('status-progress'), level: el('status-level'),
   screens: {
@@ -42,9 +42,9 @@ const keys = Object.create(null);
 
 const game = {
   screen: 'title',
-  state: { coffee: 0, bits: 0, lives: START_LIVES, time: START_TIME, pct: 0 },
+  state: { buckets: 0, crowns: 0, lives: START_LIVES, time: START_TIME, pct: 0 },
   world: null, player: null, fx: null, leds: null,
-  enemies: [], coins: [], bits: [],
+  enemies: [], balls: [], crowns: [],
   boss: null, bossDown: false, shots: [], drops: [],
   timeF: START_TIME * 60, goalX: SPEC.goal * T
 };
@@ -56,8 +56,8 @@ function loadLevel() {
   game.leds = makeLeds(SPEC);
   game.enemies = makeEnemies(SPEC);
   const pickups = makePickups(SPEC);
-  game.coins = pickups.coins;
-  game.bits = pickups.bits;
+  game.balls = pickups.balls;
+  game.crowns = pickups.crowns;
   game.boss = null;
   game.bossDown = false;
   game.shots = [];
@@ -69,7 +69,7 @@ function loadLevel() {
 function start() {
   audioContext();                       // first user gesture: unlock audio
   music.play('level');
-  game.state = { coffee: 0, bits: 0, lives: START_LIVES, time: START_TIME, pct: 0 };
+  game.state = { buckets: 0, crowns: 0, lives: START_LIVES, time: START_TIME, pct: 0 };
   loadLevel();
   setScreen('play');
   sfx.start();
@@ -121,25 +121,24 @@ function setScreen(next) {
     showBests(recordRun({
       won: next === 'win',
       seconds: START_TIME - game.state.time,
-      coffee: game.state.coffee,
-      bits: game.state.bits
+      buckets: game.state.buckets,
+      crowns: game.state.crowns
     }));
   }
   if (next === 'over') {
     dom.overNote.textContent =
-      'Tech Tony is out of uptime. The queue won this round — but twenty years says he takes the next one.';
+      'Charlotte Man is out of timeouts. Uptown keeps the Crown this round — but the rematch is already on the board.';
   }
   if (next === 'win') {
     dom.winNote.textContent =
-      `Tech Tony closed every ticket, banked ${game.state.coffee} coffees and ` +
-      `${game.state.bits} bitcoin, and filed no change request. Twenty years of this, ` +
-      `and the lights are still green.`;
+      `Charlotte Man took the Jumbotron down, drained ${game.state.buckets} buckets and ` +
+      `banked ${game.state.crowns} crowns on the way uptown. The Queen City keeps its Crown.`;
   }
 }
 
 function step() {
   const { world, player, fx, state } = game;
-  const out = { coffee: 0, bits: 0, died: false, crate: null, power: false, life: false };
+  const out = { buckets: 0, crowns: 0, died: false, crate: null, power: false, life: false };
 
   stepPlayer(world, player, keys, fx, out);
 
@@ -147,12 +146,12 @@ function step() {
   // quarter each rather than compounding.
   if (out.crate) {
     const roll = Math.random();
-    if (roll < GIANT_CHANCE) {
-      game.drops.push(makeDrop('giant', out.crate.c, out.crate.r));
-      sfx.giant();
-    } else if (roll < GIANT_CHANCE + LIFE_CHANCE) {
+    if (roll < FIRE_CHANCE) {
+      game.drops.push(makeDrop('fire', out.crate.c, out.crate.r));
+      sfx.drop();
+    } else if (roll < FIRE_CHANCE + LIFE_CHANCE) {
       game.drops.push(makeDrop('life', out.crate.c, out.crate.r));
-      sfx.giant();
+      sfx.drop();
     } else if (Math.random() < .3) {
       player.shield = 1;
       sfx.shield();
@@ -161,13 +160,13 @@ function step() {
 
   if (!player.dead) {
     stepEnemies(world, game.enemies, player, fx);
-    stepPickups(player, game.coins, game.bits, fx, out);
+    stepPickups(player, game.balls, game.crowns, fx, out);
   }
   game.drops = stepDrops(world, game.drops, player, fx, out);
   if (out.power) player.power = POWER_TICKS;
   if (out.life) state.lives = Math.min(MAX_LIVES, state.lives + 1);
 
-  // Promptbot wakes as the player closes on tile 208 and only ever spawns once.
+  // The Jumbotron wakes as the player closes on tile 208 and only ever spawns once.
   if (!game.boss && !game.bossDown && player.x > SPEC.bossAt * T - 60) {
     game.boss = makeBoss();
     music.play('boss');
@@ -181,8 +180,8 @@ function step() {
     music.play('level');
   }
   game.shots = stepShots(world, game.shots, player, fx);
-  state.coffee += out.coffee;
-  state.bits += out.bits;
+  state.buckets += out.buckets;
+  state.crowns += out.crowns;
 
   if (out.died) {
     const lives = state.lives - 1;
@@ -215,8 +214,8 @@ function draw() {
 
     // Cull in screen space: anything outside the 320px viewport costs nothing.
     const onScreen = wx => wx - cam > -30 && wx - cam < VW + 30;
-    for (const c of game.coins) if (!c.got && onScreen(c.x)) drawCoffee(renderer, Math.round(c.x - cam), Math.round(c.y));
-    for (const b of game.bits) if (!b.got && onScreen(b.x)) drawBit(renderer, b, cam);
+    for (const c of game.balls) if (!c.got && onScreen(c.x)) drawBall(renderer, Math.round(c.x - cam), Math.round(c.y));
+    for (const b of game.crowns) if (!b.got && onScreen(b.x)) drawCrown(renderer, b, cam);
     for (const e of game.enemies) if (e.alive && onScreen(e.x)) drawEnemy(renderer, e, cam);
     for (const g of game.drops) if (onScreen(g.x)) drawDrop(renderer, g, cam);
     if (game.boss) drawBoss(renderer, game.boss, cam);
@@ -234,14 +233,14 @@ function draw() {
 let lastHud = '';
 function syncHud() {
   const s = game.state;
-  const key = `${s.coffee}|${s.bits}|${s.lives}|${s.time}|${s.pct}`;
+  const key = `${s.buckets}|${s.crowns}|${s.lives}|${s.time}|${s.pct}`;
   if (key === lastHud) return;
   lastHud = key;
-  dom.coffee.textContent = s.coffee;
-  dom.bits.textContent = s.bits;
+  dom.buckets.textContent = s.buckets;
+  dom.crowns.textContent = s.crowns;
   dom.lives.textContent = '● '.repeat(Math.max(0, s.lives)).trim() || '—';
   dom.time.textContent = String(s.time).padStart(3, '0');
-  dom.progress.textContent = `Route to mainframe — ${s.pct}%`;
+  dom.progress.textContent = `Route to the Crown — ${s.pct}%`;
 }
 
 // ---- input ----
@@ -271,22 +270,28 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function fitStage() {
   const compact = document.documentElement.clientWidth < 520 || window.innerHeight < 480;
 
+  let w;
   if (compact) {
     // Ask the browser what space is actually left rather than adding up the
     // chrome ourselves: the header wraps differently at every width, and an
     // arithmetic guess that is 40px out puts the canvas off the screen. The
     // wrapper's height does not depend on the stage width, so one pass settles.
     const fit = dom.stageFit.getBoundingClientRect();
-    const w = Math.max(200, Math.floor(Math.min(fit.width, fit.height * (VW / VH))));
-    document.documentElement.style.setProperty('--stage-w', `${w}px`);
+    w = Math.max(200, Math.floor(Math.min(fit.width, fit.height * (VW / VH))));
   } else {
     const availW = document.documentElement.clientWidth - 2 * 16.8;
     const availH = window.innerHeight - 210;
     const k = Math.min(Math.floor(availW / VW), Math.floor(availH / VH), SCALE);
     const fluid = Math.floor(Math.min(availW, availH * (VW / VH)));
-    document.documentElement.style.setProperty('--stage-w',
-      k >= 1 ? `${VW * k}px` : `${Math.max(200, fluid)}px`);
+    w = k >= 1 ? VW * k : Math.max(200, fluid);
   }
+  document.documentElement.style.setProperty('--stage-w', `${w}px`);
+
+  // The end screens carry a lot of copy for a stage this small. CSS cannot
+  // query the stage's own height (size containment would collapse it), so the
+  // threshold is applied here instead: below ~300px tall the overlay tightens,
+  // which is what keeps the closing line on screen without a scroll.
+  dom.stage.classList.toggle('stage-short', w * (VH / VW) < 300);
 
   const portrait = window.innerHeight > window.innerWidth;
   dom.rotate.hidden = !(portrait && touch.isTouchLikely() && game.screen === 'play');
@@ -343,4 +348,4 @@ loadLevel();
 loop.start();
 
 // Debug handle: inspect live game state from the console.
-window.techTony = game;
+window.charlotteMan = game;

@@ -14,36 +14,40 @@ const VOLUME = 0.13;          // sits under the sfx, which peak around 0.06
 
 const _ = null;               // a rest, so the patterns below stay readable
 
-// MIDI note numbers. Level theme: Am F C G / Am F C E — eight bars of
-// sixteenths that resolve on the dominant so the loop pushes forward.
+// MIDI note numbers. Level theme: a stadium anthem in D — D A Bm G / D A G A,
+// eight bars of sixteenths. The first four bars state the chant low, the last
+// four answer it an octave up, so the loop builds instead of merely repeating.
 const LEVEL_LEAD = [
-  69,_,72,_,76,_, _,74, 72,_, _,_, 69,_, _,_,
-  65,_,69,_,72,_, _,71, 69,_, _,_, 65,_, _,_,
-  72,_,76,_,79,_, _,77, 76,_, _,_, 72,_, _,_,
-  74,_,71,_,74,_,79,_,  78,_,76,_, 74,_, _,_,
-  81,_, _,79,76,_,72,_, 69,_,72,_, 76,_,79,_,
-  77,_, _,76,72,_,69,_, 65,_,69,_, 72,_,76,_,
-  79,_, _,77,76,_,72,_, 76,_,79,_, 84,_, _,_,
-  83,_,81,_,80,_,78,_,  76,_, _,_,  _,_, _,_
+  74,_,78,_,81,_, _,81, 78,_, _,_, 74,_, _,_,
+  73,_,76,_,81,_, _,79, 76,_, _,_, 73,_, _,_,
+  71,_,74,_,78,_, _,78, 76,_, _,_, 71,_, _,_,
+  67,_,71,_,74,_, _,76, 74,_, _,_, 71,_, _,_,
+  86,_, _,83,81,_,78,_,  74,_,78,_, 81,_,83,_,
+  85,_, _,83,81,_,76,_,  73,_,76,_, 81,_,83,_,
+  83,_, _,81,79,_,74,_,  79,_,83,_, 86,_, _,_,
+  85,_,83,_,81,_,79,_,   78,_,76,_, 74,_, _,_
 ];
-const LEVEL_ROOTS  = [45, 41, 48, 43, 45, 41, 48, 40];
-const LEVEL_CHORDS = [[57,60,64],[53,57,60],[48,52,55],[43,47,50],
-                      [57,60,64],[53,57,60],[48,52,55],[52,56,59]];
+const LEVEL_ROOTS  = [38, 45, 47, 43, 38, 45, 43, 45];
+const LEVEL_CHORDS = [[62,66,69],[57,61,64],[59,62,66],[55,59,62],
+                      [62,66,69],[57,61,64],[55,59,62],[57,61,64]];
 
-// Boss theme: faster, chromatic, and the bass runs straight sixteenths.
+// Jumbotron theme: faster, chromatic, with the bass on straight sixteenths and
+// the roots walking down a semitone at a time.
 const BOSS_LEAD = [
-  69,_,68,_,69,_,72,_, 71,_,69,_,68,_,69,_,
   76,_,75,_,76,_,79,_, 78,_,76,_,75,_,76,_,
-  77,_,76,_,77,_,72,_, 69,_,65,_,69,_,72,_,
-  80,_,79,_,80,_,83,_, 80,_,76,_,72,_,68,_
+  83,_,82,_,83,_,86,_, 85,_,83,_,82,_,83,_,
+  84,_,83,_,84,_,79,_, 76,_,72,_,76,_,79,_,
+  87,_,86,_,87,_,90,_, 87,_,83,_,79,_,75,_
 ];
-const BOSS_ROOTS  = [45, 45, 41, 40];
-const BOSS_CHORDS = [[57,60,64],[57,60,64],[53,57,60],[52,56,59]];
+const BOSS_ROOTS  = [40, 40, 38, 37];
+const BOSS_CHORDS = [[52,55,59],[52,55,59],[50,53,57],[49,52,56]];
 
 const THEMES = {
-  level: { bpm: 152, lead: LEVEL_LEAD, roots: LEVEL_ROOTS, chords: LEVEL_CHORDS,
-           kick: [0, 8], snare: [4, 12], drive: false },
-  boss:  { bpm: 172, lead: BOSS_LEAD,  roots: BOSS_ROOTS,  chords: BOSS_CHORDS,
+  // The stomp-stomp-clap kick pattern is what makes it read as a crowd rather
+  // than as a drum machine.
+  level: { bpm: 160, lead: LEVEL_LEAD, roots: LEVEL_ROOTS, chords: LEVEL_CHORDS,
+           kick: [0, 6, 8], snare: [4, 12], drive: false },
+  boss:  { bpm: 176, lead: BOSS_LEAD,  roots: BOSS_ROOTS,  chords: BOSS_CHORDS,
            kick: [0, 3, 8, 11], snare: [4, 12], drive: true }
 };
 

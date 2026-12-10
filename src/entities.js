@@ -13,7 +13,7 @@ const JUMP_HOLD = -0.18;
 const JUMP_HOLD_TICKS = 30;
 const COYOTE_TICKS = 6;
 const BUFFER_TICKS = 6;
-const HAZARD_KICK = -6.6;   // pop clear of a cabling run when the shield eats a hit
+const HAZARD_KICK = -6.6;   // pop clear of a sprinkler run when the helmet eats a hit
 
 export function makePlayer() {
   return {
@@ -47,24 +47,24 @@ export function stepFx(fx) {
   fx.pops  = fx.pops.filter(o => { o.y += o.vy; o.vy += .05; o.life--; return o.life > 0; });
 }
 
-// Head-bump onto a tile. Crates pop a coffee and convert to a spent crate;
-// 30% of the time they also hand out a one-hit shield.
+// Head-bump onto a tile. Crates pop a ball and convert to a spent crate;
+// 30% of the time they also hand out a one-hit helmet.
 export function bumpTile(world, fx, h, out) {
   if (h.t === 3) {
     world.grid[h.r][h.c] = 4;
-    fx.pops.push({ x: h.c * T + 4, y: h.r * T - 6, vy: -1.5, life: 38, kind: 'coffee' });
+    fx.pops.push({ x: h.c * T + 4, y: h.r * T - 6, vy: -1.5, life: 38, kind: 'ball' });
     burst(fx, h.c * T + 8, h.r * T + 2, C.a400);
     sfx.crate();
-    out.coffee += 1;
+    out.buckets += 1;
     out.crate = { c: h.c, r: h.r };   // the caller decides what the crate yields
   } else if (h.t === 2) {
-    sfx.shelf();
+    sfx.bleacher();
     dust(fx, h.c * T + 8, h.r * T + T, 3);
   }
 }
 
 // One 60 Hz tick of player physics. `out` collects side effects the caller
-// applies to game state (coffee gained, death). Returns nothing.
+// applies to game state (balls gained, death). Returns nothing.
 export function stepPlayer(world, p, keys, fx, out) {
   if (p.dead) {
     p.vy += ACCEL;
@@ -122,9 +122,9 @@ export function stepPlayer(world, p, keys, fx, out) {
   if (p.y > VH + 60) { p.dead = 1; p.vy = 0; p.deathX = p.x; }
 }
 
-// One hit: a shield absorbs it and grants brief invulnerability, otherwise
+// One hit: the helmet absorbs it and grants brief invulnerability, otherwise
 // the run ends and the death arc plays out in stepPlayer.
-// source: 'enemy' (absorbed by a charge), 'hazard' (exposed cabling) or 'fall'.
+// source: 'enemy' (absorbed while on fire), 'hazard' (field sprinklers) or 'fall'.
 export function hurt(p, fx, source = 'fall') {
   if (p.invuln > 0 || p.dead) return;
 
@@ -137,7 +137,7 @@ export function hurt(p, fx, source = 'fall') {
 
   if (p.shield) {
     p.shield = 0; p.invuln = 80;
-    // A grounded player's body occupies the same row the cabling sits in, so
+    // A grounded body occupies the same row the sprinklers sit in, so
     // absorbing the hit is not enough — without a hop clear, invulnerability
     // just defers the death by 80 ticks. Launch them out of the run instead.
     if (source === 'hazard') { p.vy = HAZARD_KICK; p.jumping = 0; }
@@ -154,9 +154,9 @@ export function hurt(p, fx, source = 'fall') {
 
 export function makeEnemies(spec) {
   return spec.enemies.map(([x, kind]) => ({
-    x: x * T, y: kind === 'ai' ? 6 * T : 9 * T,
-    w: kind === 'ai' ? 15 : 13, h: kind === 'ai' ? 13 : 14,
-    vx: kind === 'bsod' ? -.8 : -.45, vy: 0,
+    x: x * T, y: kind === 'blimp' ? 6 * T : 9 * T,
+    w: kind === 'blimp' ? 15 : 13, h: kind === 'blimp' ? 13 : 14,
+    vx: kind === 'ref' ? -.8 : -.45, vy: 0,
     kind, alive: true, t: Math.random() * 90, home: 6 * T
   }));
 }
@@ -173,7 +173,7 @@ export function stepEnemies(world, enemies, p, fx) {
     if (!e.alive || Math.abs(e.x - p.x) > 340) continue;
     e.t++;
 
-    if (e.kind === 'ai') {
+    if (e.kind === 'blimp') {
       e.y = e.home + Math.sin(e.t * .045) * 22;   // ignores gravity, hovers
       const dir = p.x > e.x ? 1 : -1;
       e.vx += dir * .012;
@@ -195,7 +195,7 @@ export function stepEnemies(world, enemies, p, fx) {
     if (stomped || p.power > 0) {
       e.alive = false;
       if (stomped) p.vy = -5.6;               // ploughing through does not bounce
-      fx.pops.push({ x: e.x, y: e.y, vy: -1, life: 30, kind: 'fixed' });
+      fx.pops.push({ x: e.x, y: e.y, vy: -1, life: 30, kind: 'tackled' });
       burst(fx, e.x + 6, e.y + 6, p.power > 0 ? C.n100 : C.a400);
       sfx.stomp();
     } else {
@@ -207,33 +207,33 @@ export function stepEnemies(world, enemies, p, fx) {
 // ---- pickups ----
 
 export function makePickups(spec) {
-  const coins = [];
-  spec.coins.forEach(([x, y, n]) => {
-    for (let k = 0; k < n; k++) coins.push({ x: (x + k) * T + 4, y: y * T + 4, got: false });
+  const balls = [];
+  spec.balls.forEach(([x, y, n]) => {
+    for (let k = 0; k < n; k++) balls.push({ x: (x + k) * T + 4, y: y * T + 4, got: false });
   });
-  const bits = spec.bits.map(([x, y]) => ({ x: x * T + 3, y: y * T + 3, got: false }));
-  return { coins, bits };
+  const crowns = spec.crowns.map(([x, y]) => ({ x: x * T + 3, y: y * T + 3, got: false }));
+  return { balls, crowns };
 }
 
-export function stepPickups(p, coins, bits, fx, out) {
-  for (const c of coins) {
+export function stepPickups(p, balls, crowns, fx, out) {
+  for (const c of balls) {
     if (c.got || !(p.x < c.x + 10 && p.x + p.w > c.x && p.y < c.y + 12 && p.y + p.h > c.y)) continue;
     c.got = true;
-    out.coffee += 1;
+    out.buckets += 1;
     fx.pops.push({ x: c.x, y: c.y, vy: -1.4, life: 26, kind: 'plus' });
-    sfx.coffee();
+    sfx.ball();
   }
-  for (const b of bits) {
+  for (const b of crowns) {
     if (b.got || !(p.x < b.x + 12 && p.x + p.w > b.x && p.y < b.y + 12 && p.y + p.h > b.y)) continue;
     b.got = true;
-    out.bits += 1;
+    out.crowns += 1;
     burst(fx, b.x + 5, b.y + 5, C.a300);
-    fx.pops.push({ x: b.x - 4, y: b.y, vy: -1.2, life: 34, kind: 'btc' });
-    sfx.bitcoin();
+    fx.pops.push({ x: b.x - 4, y: b.y, vy: -1.2, life: 34, kind: 'crown' });
+    sfx.crown();
   }
 }
 
-// ---- boss: Promptbot 9000 ----
+// ---- boss: Jumbotron Max ----
 
 export const BOSS_MIN_X = 210 * T;
 export const BOSS_MAX_X = 230 * T;
@@ -285,7 +285,7 @@ export function stepBoss(B, p, shots, fx, out) {
       for (let i = 0; i < 3; i++) burst(fx, B.x + 8 + i * 10, B.y + 10, C.a400);
       fx.pops.push({ x: B.x + 2, y: B.y, vy: -.8, life: 90, kind: 'boss' });
       sfx.bossDown();
-      out.bits += 5;
+      out.crowns += 5;
       return true;
     }
   } else if (B.hit === 0) {
@@ -294,7 +294,7 @@ export function stepBoss(B, p, shots, fx, out) {
   return false;
 }
 
-// Bolts die on contact with the player, on hitting anything solid, or on age.
+// Shirts die on contact with the player, on hitting anything solid, or on age.
 export function stepShots(world, shots, p, fx) {
   return shots.filter(o => {
     o.x += o.vx; o.y += o.vy; o.life--;
@@ -306,7 +306,7 @@ export function stepShots(world, shots, p, fx) {
   });
 }
 
-// The gate is a solid column until the boss falls, then the corridor opens.
+// The turnstile is a solid column until the boss falls, then the way opens.
 export function openGate(world, gate) {
   for (let r = 3; r <= 9; r++) world.grid[r][gate] = 0;
 }

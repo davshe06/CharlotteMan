@@ -1,18 +1,19 @@
-/* Tech Tony — design tokens and page chrome. */
+/* Charlotte Man — design tokens and page chrome. */
 :root {
-  --color-bg: #161826;
-  --color-deep: #12141f;
-  --color-surface: #232532;
-  --color-text: #e9e9ed;
-  --color-accent: #9184d9;
+  --color-bg: #191338;
+  --color-deep: #120d28;
+  --color-surface: #262050;
+  --color-text: #eceaf6;
+  --color-accent: #00a6a0;
 
-  --n-100:#f3f5fe; --n-200:#e4e7f5; --n-300:#cfd3e5; --n-400:#b2b6ca; --n-500:#9397ab;
-  --n-600:#75798c; --n-700:#595d6c; --n-800:#3f424d; --n-900:#292b31;
+  --n-100:#f4f3fa; --n-200:#e5e4ef; --n-300:#cfcde0; --n-400:#b0adc6; --n-500:#918dad;
+  --n-600:#736f90; --n-700:#575372; --n-800:#3d3a57; --n-900:#2a2740;
 
-  --a-100:#f5f4ff; --a-200:#e7e5fe; --a-300:#d2cefd; --a-400:#b5abfc; --a-500:#968ae0;
-  --a-600:#796cbf; --a-700:#5d5294; --a-800:#423a6a; --a-900:#2b2741;
+  --a-100:#effffe; --a-200:#c8f7f3; --a-300:#8ff0ea; --a-400:#4ad8d0; --a-500:#1fbdb5;
+  --a-600:#0f9d97; --a-700:#0c7b78; --a-800:#0a5a5a; --a-900:#0b3a40;
 
-  --section-ground:#262a60; --section-glow:#353b80; --section-ghost:#4c5397;
+  --section-ground:#2e1f6b; --section-glow:#4a3399; --section-ghost:#7a66c8;
+  --gold:#f2c14e; --gold-hi:#ffe39b;
 
   --radius-sm: 4px; --radius-md: 8px; --radius-lg: 14px;
   --s-1: 2.8px; --s-2: 5.6px; --s-3: 8.4px; --s-4: 11.2px; --s-5: 16.8px; --s-6: 22.4px;
@@ -97,7 +98,7 @@ canvas {
 .overlay {
   position: absolute; inset: 0;
   padding: 48px 56px;
-  background: rgba(22,24,38,.93);
+  background: rgba(25,19,56,.93);
 }
 .overlay[hidden] { display: none; }
 
@@ -110,12 +111,19 @@ canvas {
 
 .portrait {
   flex: 0 0 auto; width: 176px; height: 176px;
-  border-radius: 50%; overflow: hidden;
-  box-shadow: 0 0 0 1px var(--color-accent), 0 0 44px rgba(145,132,217,.32);
+  border-radius: var(--radius-lg); overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center;
+  background:
+    radial-gradient(120% 90% at 50% 8%, rgba(0,166,160,.22), rgba(0,0,0,0) 70%),
+    var(--color-deep);
+  box-shadow: 0 0 0 1px var(--color-accent), 0 0 44px rgba(0,166,160,.32);
 }
-.portrait img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-  filter: saturate(.8) contrast(1.04) brightness(.94);
+/* Pixel art: keep the edges hard at every scale, and let the bust sit on the
+   bottom edge of the frame the way a portrait crop would. */
+.portrait-art {
+  width: 90%; height: auto; display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(18,13,40,.5));
 }
 
 .title-copy {
@@ -159,23 +167,25 @@ canvas {
 .win-screen .note { font-size: 15px; color: var(--n-200); line-height: 1.8; max-width: 520px; }
 
 /* The reason the whole thing exists. */
+/* The line the whole thing exists for. Short now, so it gets to be loud:
+   centred, gold, and sized like a headline rather than body copy. */
 .tribute {
-  margin: var(--s-2) 0 0;
-  max-width: 600px;
-  padding: var(--s-4) var(--s-5);
-  border: 1px solid rgba(210,206,253,.34);
+  margin: var(--s-3) 0 0;
+  max-width: 520px;
+  padding: var(--s-4) var(--s-6);
+  border: 1px solid rgba(242,193,78,.42);
   border-radius: var(--radius-md);
-  background: rgba(22,24,38,.32);
-  font-size: 13.5px; line-height: 1.9;
-  color: var(--n-100);
-  text-align: left;
-  text-wrap: pretty;
+  background: linear-gradient(180deg, rgba(242,193,78,.10), rgba(25,19,56,.34));
+  font-size: 19px; font-weight: 600; line-height: 1.5;
+  color: var(--gold-hi);
+  text-align: center;
+  text-wrap: balance;
 }
 .sign { margin: 0; font-size: 13px; color: var(--a-300); line-height: 1.7; }
 
 .pause-screen {
   display: flex; align-items: center; justify-content: center;
-  background: rgba(22,24,38,.72);
+  background: rgba(25,19,56,.72);
 }
 .blink {
   font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--a-300);
@@ -201,7 +211,7 @@ canvas {
   cursor: pointer;
   transition: background-color .14s ease;
 }
-.btn:hover { background: rgba(145,132,217,.14); }
+.btn:hover { background: rgba(0,166,160,.14); }
 
 .linkbtn {
   font: inherit; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
@@ -227,7 +237,7 @@ canvas {
 @media (max-width: 720px) {
   .overlay { padding: var(--s-6); }
   .screen-body { gap: var(--s-3); }
-  .tribute { font-size: 12px; line-height: 1.75; padding: var(--s-3) var(--s-4); }
+  .tribute { font-size: 16px; padding: var(--s-3) var(--s-4); }
   .title-screen { flex-direction: column; align-items: flex-start; gap: var(--s-5); justify-content: center; }
   .portrait { width: 96px; height: 96px; }
   .overlay h2 { font-size: 26px; }
@@ -295,15 +305,15 @@ canvas {
   display: flex; align-items: center; justify-content: center;
   font: inherit; font-size: 19px; line-height: 1;
   color: var(--a-300);
-  background: rgba(35,37,50,.34);
-  border: 1px solid rgba(145,132,217,.34);
+  background: rgba(38,32,80,.34);
+  border: 1px solid rgba(0,166,160,.34);
   border-radius: 50%;
   opacity: .62;
   transition: opacity .12s ease, background-color .12s ease, transform .08s ease;
 }
 .touchpad.is-down {
   opacity: 1;
-  background: rgba(145,132,217,.30);
+  background: rgba(0,166,160,.30);
   border-color: var(--color-accent);
   transform: scale(.94);
 }
@@ -364,11 +374,25 @@ body.touch-mode .keycaps { display: none; }
 
 /* A short stage leaves very little room for the win screen, so tighten it and
    let the message scroll rather than pushing the button off the bottom. */
+/* Set from fitStage() when the stage itself is short, which is not the same
+   thing as the viewport being short: a tall phone in portrait has plenty of
+   viewport and a 224px stage. */
+.stage-short .center-screen { padding: var(--s-3); }
+.stage-short .center-screen h2 { font-size: 17px; }
+.stage-short .center-screen .note { font-size: 10px; line-height: 1.45; }
+.stage-short .kicker { font-size: 9px; letter-spacing: .14em; }
+.stage-short .sign { font-size: 10px; line-height: 1.35; }
+.stage-short .screen-body { gap: var(--s-1); }
+.stage-short .tribute {
+  font-size: 12.5px; padding: var(--s-2) var(--s-3); margin-top: var(--s-1);
+}
+.stage-short .btn { padding: 7px 14px; font-size: 12px; }
+
 @media (max-height: 420px), (max-width: 520px) {
   .center-screen { padding: var(--s-4); }
   .center-screen h2, .win-screen h2 { font-size: 20px; }
   .win-screen .note, .note { font-size: 12px; line-height: 1.6; }
   .sign { font-size: 11px; }
   .screen-body { gap: var(--s-2); }
-  .tribute { font-size: 11px; line-height: 1.7; padding: var(--s-2) var(--s-3); }
+  .tribute { font-size: 14px; padding: var(--s-2) var(--s-4); }
 }

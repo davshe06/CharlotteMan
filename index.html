@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tech Tony — Sysadmin Quest</title>
-<meta name="description" content="A browser platformer for Anthony's 20th work anniversary. Stomp the ticket queue, bank the coffee, reach the mainframe.">
+<title>Charlotte Man — Queen City Showdown</title>
+<meta name="description" content="A browser platformer. Drain the buckets, bank the crowns, take the Jumbotron down and bring the Crown back to Uptown.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Tech Tony — Sysadmin Quest">
-<meta property="og:description" content="Twenty years of service · zero unplanned downtime. Stomp the ticket queue, bank the coffee, reach the mainframe.">
-<meta property="og:image" content="./assets/share.png">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Charlotte Man — Queen City Showdown">
+<meta property="og:description" content="Game day in the Queen City. Drain the buckets, bank the crowns, take the Jumbotron down.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -20,21 +19,21 @@
 
   <header class="topbar">
     <div class="titleblock">
-      <div class="kicker">Twenty years of keeping it running</div>
-      <h1 class="gametitle">Tech Tony — Sysadmin Quest</h1>
+      <div class="kicker">Uptown &middot; Queen City &middot; Game day</div>
+      <h1 class="gametitle">Charlotte Man — Queen City Showdown</h1>
     </div>
     <div class="hud" aria-live="off">
-      <div class="stat"><span class="stat-label">Coffee</span><span class="stat-value" id="hud-coffee">0</span></div>
-      <div class="stat"><span class="stat-label">Bitcoin</span><span class="stat-value accent" id="hud-bits">0</span></div>
-      <div class="stat"><span class="stat-label">Uptime</span><span class="stat-value dots" id="hud-lives">●●●</span></div>
-      <div class="stat"><span class="stat-label">SLA</span><span class="stat-value" id="hud-time">300</span></div>
+      <div class="stat"><span class="stat-label">Buckets</span><span class="stat-value" id="hud-buckets">0</span></div>
+      <div class="stat"><span class="stat-label">Crowns</span><span class="stat-value accent" id="hud-crowns">0</span></div>
+      <div class="stat"><span class="stat-label">Timeouts</span><span class="stat-value dots" id="hud-lives">●●●</span></div>
+      <div class="stat"><span class="stat-label">Clock</span><span class="stat-value" id="hud-time">300</span></div>
     </div>
   </header>
 
   <div class="stage-fit">
   <div class="stage" id="stage">
     <canvas id="game" width="960" height="576"
-            aria-label="Tech Tony: Sysadmin Quest. A side-scrolling platformer played with the keyboard."
+            aria-label="Charlotte Man: Queen City Showdown. A side-scrolling platformer played with the keyboard."
             role="img"></canvas>
 
     <p class="sr-only">
@@ -45,42 +44,148 @@
     </p>
 
     <section class="overlay title-screen" id="screen-title" aria-labelledby="title-heading">
-      <div class="portrait"><img src="./assets/tony.jpg" alt="Anthony"></div>
+      <div class="portrait">
+        <svg class="portrait-art" viewBox="0 0 18 20" role="img"
+             aria-label="Charlotte Man: long blonde hair, teal jersey"
+             shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="0" width="6" height="1" fill="#bb9533"/>
+          <rect x="4" y="1" width="2" height="1" fill="#bb9533"/>
+          <rect x="6" y="1" width="6" height="1" fill="#e8c45e"/>
+          <rect x="12" y="1" width="2" height="1" fill="#bb9533"/>
+          <rect x="3" y="2" width="2" height="1" fill="#bb9533"/>
+          <rect x="5" y="2" width="2" height="1" fill="#e8c45e"/>
+          <rect x="7" y="2" width="4" height="1" fill="#f8e39a"/>
+          <rect x="11" y="2" width="2" height="1" fill="#e8c45e"/>
+          <rect x="13" y="2" width="2" height="1" fill="#bb9533"/>
+          <rect x="2" y="3" width="2" height="1" fill="#bb9533"/>
+          <rect x="4" y="3" width="2" height="1" fill="#e8c45e"/>
+          <rect x="6" y="3" width="6" height="1" fill="#f8e39a"/>
+          <rect x="12" y="3" width="2" height="1" fill="#e8c45e"/>
+          <rect x="14" y="3" width="2" height="1" fill="#bb9533"/>
+          <rect x="2" y="4" height="1" fill="#bb9533"/>
+          <rect x="3" y="4" width="13" height="1" fill="#e8c45e"/>
+          <rect x="16" y="4" height="1" fill="#bb9533"/><rect x="2" y="5" height="1" fill="#bb9533"/>
+          <rect x="3" y="5" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="5" width="9" height="1" fill="#bb9533"/>
+          <rect x="14" y="5" width="2" height="1" fill="#e8c45e"/>
+          <rect x="16" y="5" height="1" fill="#bb9533"/><rect x="2" y="6" height="1" fill="#bb9533"/>
+          <rect x="3" y="6" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="6" width="9" height="1" fill="#e2a579"/>
+          <rect x="14" y="6" width="2" height="1" fill="#e8c45e"/>
+          <rect x="16" y="6" height="1" fill="#bb9533"/><rect x="2" y="7" height="1" fill="#bb9533"/>
+          <rect x="3" y="7" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="7" width="2" height="1" fill="#e2a579"/>
+          <rect x="7" y="7" height="1" fill="#2a2740"/>
+          <rect x="8" y="7" width="3" height="1" fill="#e2a579"/>
+          <rect x="11" y="7" height="1" fill="#2a2740"/>
+          <rect x="12" y="7" width="3" height="1" fill="#e2a579"/>
+          <rect x="15" y="7" width="2" height="1" fill="#e8c45e"/>
+          <rect x="17" y="7" height="1" fill="#bb9533"/><rect x="2" y="8" height="1" fill="#bb9533"/>
+          <rect x="3" y="8" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="8" width="9" height="1" fill="#e2a579"/>
+          <rect x="14" y="8" width="2" height="1" fill="#e8c45e"/>
+          <rect x="16" y="8" height="1" fill="#bb9533"/><rect x="2" y="9" height="1" fill="#bb9533"/>
+          <rect x="3" y="9" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="9" width="2" height="1" fill="#e2a579"/>
+          <rect x="7" y="9" width="5" height="1" fill="#bd8257"/>
+          <rect x="12" y="9" width="3" height="1" fill="#e2a579"/>
+          <rect x="15" y="9" width="2" height="1" fill="#e8c45e"/>
+          <rect x="17" y="9" height="1" fill="#bb9533"/><rect x="2" y="10" height="1" fill="#bb9533"/>
+          <rect x="3" y="10" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="10" width="2" height="1" fill="#e2a579"/>
+          <rect x="7" y="10" height="1" fill="#bd8257"/>
+          <rect x="8" y="10" width="3" height="1" fill="#f4f3fa"/>
+          <rect x="11" y="10" height="1" fill="#bd8257"/>
+          <rect x="12" y="10" width="2" height="1" fill="#e2a579"/>
+          <rect x="14" y="10" width="2" height="1" fill="#e8c45e"/>
+          <rect x="16" y="10" height="1" fill="#bb9533"/><rect x="2" y="11" height="1" fill="#bb9533"/>
+          <rect x="3" y="11" width="2" height="1" fill="#e8c45e"/>
+          <rect x="5" y="11" height="1" fill="#bb9533"/>
+          <rect x="6" y="11" width="8" height="1" fill="#e2a579"/>
+          <rect x="14" y="11" height="1" fill="#bb9533"/>
+          <rect x="15" y="11" width="2" height="1" fill="#e8c45e"/>
+          <rect x="17" y="11" height="1" fill="#bb9533"/><rect x="2" y="12" height="1" fill="#bb9533"/>
+          <rect x="3" y="12" width="3" height="1" fill="#e8c45e"/>
+          <rect x="6" y="12" width="7" height="1" fill="#bd8257"/>
+          <rect x="13" y="12" width="3" height="1" fill="#e8c45e"/>
+          <rect x="16" y="12" height="1" fill="#bb9533"/><rect x="1" y="13" height="1" fill="#bb9533"/>
+          <rect x="2" y="13" width="5" height="1" fill="#e8c45e"/>
+          <rect x="12" y="13" width="5" height="1" fill="#e8c45e"/>
+          <rect x="17" y="13" height="1" fill="#bb9533"/><rect x="1" y="14" height="1" fill="#bb9533"/>
+          <rect x="2" y="14" width="5" height="1" fill="#e8c45e"/>
+          <rect x="12" y="14" width="5" height="1" fill="#e8c45e"/>
+          <rect x="17" y="14" height="1" fill="#bb9533"/><rect x="1" y="15" height="1" fill="#bb9533"/>
+          <rect x="2" y="15" width="4" height="1" fill="#e8c45e"/>
+          <rect x="6" y="15" height="1" fill="#0a6f6c"/>
+          <rect x="7" y="15" width="6" height="1" fill="#0f9d97"/>
+          <rect x="13" y="15" height="1" fill="#0a6f6c"/>
+          <rect x="14" y="15" width="3" height="1" fill="#e8c45e"/>
+          <rect x="17" y="15" height="1" fill="#bb9533"/><rect x="1" y="16" height="1" fill="#bb9533"/>
+          <rect x="2" y="16" width="3" height="1" fill="#e8c45e"/>
+          <rect x="5" y="16" height="1" fill="#0a6f6c"/>
+          <rect x="6" y="16" width="2" height="1" fill="#0f9d97"/>
+          <rect x="8" y="16" width="4" height="1" fill="#f4f3fa"/>
+          <rect x="12" y="16" width="2" height="1" fill="#0f9d97"/>
+          <rect x="14" y="16" height="1" fill="#0a6f6c"/>
+          <rect x="15" y="16" width="2" height="1" fill="#e8c45e"/>
+          <rect x="17" y="16" height="1" fill="#bb9533"/><rect x="1" y="17" height="1" fill="#bb9533"/>
+          <rect x="2" y="17" width="2" height="1" fill="#e8c45e"/>
+          <rect x="4" y="17" height="1" fill="#0a6f6c"/>
+          <rect x="5" y="17" width="3" height="1" fill="#0f9d97"/>
+          <rect x="8" y="17" width="4" height="1" fill="#f4f3fa"/>
+          <rect x="12" y="17" width="3" height="1" fill="#0f9d97"/>
+          <rect x="15" y="17" height="1" fill="#0a6f6c"/><rect x="16" y="17" height="1" fill="#e8c45e"/>
+          <rect x="17" y="17" height="1" fill="#bb9533"/><rect x="1" y="18" height="1" fill="#bb9533"/>
+          <rect x="2" y="18" height="1" fill="#e8c45e"/><rect x="3" y="18" height="1" fill="#0a6f6c"/>
+          <rect x="4" y="18" width="3" height="1" fill="#0f9d97"/>
+          <rect x="7" y="18" height="1" fill="#2e1f6b"/>
+          <rect x="8" y="18" width="2" height="1" fill="#f4f3fa"/>
+          <rect x="10" y="18" height="1" fill="#2e1f6b"/>
+          <rect x="11" y="18" width="3" height="1" fill="#0f9d97"/>
+          <rect x="14" y="18" height="1" fill="#0a6f6c"/>
+          <rect x="15" y="18" width="2" height="1" fill="#e8c45e"/>
+          <rect x="17" y="18" height="1" fill="#bb9533"/><rect x="1" y="19" height="1" fill="#bb9533"/>
+          <rect x="2" y="19" width="2" height="1" fill="#0a6f6c"/>
+          <rect x="4" y="19" width="3" height="1" fill="#0f9d97"/>
+          <rect x="7" y="19" height="1" fill="#2e1f6b"/>
+          <rect x="8" y="19" width="2" height="1" fill="#0f9d97"/>
+          <rect x="10" y="19" height="1" fill="#2e1f6b"/>
+          <rect x="11" y="19" width="3" height="1" fill="#0f9d97"/>
+          <rect x="14" y="19" width="2" height="1" fill="#0a6f6c"/>
+          <rect x="16" y="19" width="2" height="1" fill="#bb9533"/>
+        </svg>
+      </div>
       <div class="title-copy">
-        <div class="kicker accent">Twenty years of service · zero unplanned downtime</div>
-        <h2 id="title-heading">Tech Tony vs the ticket queue</h2>
-        <p>The queue went feral in time for the anniversary. Phishing mail, blue screens and a rogue
-           AI chatbot are loose on the data centre floor. Stomp them, bank the coffee, reach the
-           mainframe before the SLA expires.</p>
+        <div class="kicker accent">Uptown is waiting &middot; bring back the Crown</div>
+        <h2 id="title-heading">Charlotte Man vs the Jumbotron</h2>
+        <p>Game day in the Queen City, and the big screen has gone rogue. Rival blockers, a
+           referee with a grudge and a blimp cam are loose on Tryon Street. Tackle them, drain
+           the buckets, bank the crowns, and reach the Crown before the clock runs out.</p>
         <ul class="keycaps">
           <li>A / D — move</li><li>Space — jump</li><li>Shift — sprint</li><li>P — pause</li><li>M — music</li>
         </ul>
         <p class="bests" id="bests" hidden></p>
-        <button class="btn" id="btn-start" type="button">Clock in</button>
+        <button class="btn" id="btn-start" type="button">Tip off</button>
       </div>
     </section>
 
     <section class="overlay center-screen" id="screen-over" role="alertdialog" aria-labelledby="over-heading" hidden>
       <div class="screen-body">
-        <div class="kicker accent">Sev 1 declared</div>
-        <h2 id="over-heading">Total outage</h2>
+        <div class="kicker accent">Final whistle</div>
+        <h2 id="over-heading">Game over</h2>
         <p class="note" id="over-note"></p>
-        <button class="btn" id="btn-restart" type="button">Reboot</button>
+        <button class="btn" id="btn-restart" type="button">Run it back</button>
       </div>
     </section>
 
     <section class="overlay center-screen win-screen" id="screen-win" role="alertdialog" aria-labelledby="win-heading" hidden>
       <div class="screen-body">
-        <div class="kicker accent-300">All systems green</div>
-        <h2 id="win-heading">Mainframe reached</h2>
+        <div class="kicker accent-300">Queen City champions</div>
+        <h2 id="win-heading">The Crown is ours</h2>
         <p class="note" id="win-note"></p>
-        <p class="sign">Happy 20th, Anthony. From everyone who never had to open a ticket.</p>
+        <p class="sign">Charlotte Man brings it home, Uptown.</p>
         <button class="btn" id="btn-again" type="button">Run it back</button>
-        <p class="tribute">Anthony, words don&rsquo;t do justice to how important your partnership and
-          friendship are to me, and how many lives you&rsquo;ve made better here at Robert Half, so I
-          had to take it up a notch. Congratulations on 20 amazing years, you are the OG, the GOAT,
-          the Gold Standard of someone that selflessly gives back and makes everyone around them
-          better. Thank you, thank you, thank you!!!</p>
+        <p class="tribute">Thank you for an amazing 2026!</p>
       </div>
     </section>
 
@@ -95,7 +200,7 @@
   <p class="rotate-hint" id="rotate-hint" hidden>Turn your phone sideways for a wider view</p>
 
   <footer class="statusbar">
-    <span id="status-level">Data centre — floor 3</span>
+    <span id="status-level">Uptown Charlotte — Tryon Street</span>
     <span class="controls">
       <button class="linkbtn" id="btn-pause" type="button">Pause</button>
       <button class="linkbtn" id="btn-mute" type="button" aria-pressed="false">Music on</button>
@@ -105,7 +210,7 @@
                aria-label="Volume">
       </label>
     </span>
-    <span id="status-progress">Route to mainframe — 0%</span>
+    <span id="status-progress">Route to the Crown — 0%</span>
   </footer>
 
 </main>

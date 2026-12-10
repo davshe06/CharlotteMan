@@ -1,8 +1,8 @@
 // Personal bests, kept in localStorage. Every read is defensive: private
 // windows and blocked site data throw on access rather than returning null.
 
-const KEY = 'techtony.bests.v1';
-const EMPTY = { bestSeconds: null, mostCoffee: 0, mostBits: 0 };
+const KEY = 'charlotteman.bests.v1';
+const EMPTY = { bestSeconds: null, mostBuckets: 0, mostCrowns: 0 };
 
 export function loadBests() {
   try {
@@ -11,8 +11,8 @@ export function loadBests() {
     const b = JSON.parse(raw);
     return {
       bestSeconds: typeof b.bestSeconds === 'number' ? b.bestSeconds : null,
-      mostCoffee: b.mostCoffee | 0,
-      mostBits: b.mostBits | 0
+      mostBuckets: b.mostBuckets | 0,
+      mostCrowns: b.mostCrowns | 0
     };
   } catch {
     return { ...EMPTY };
@@ -23,18 +23,18 @@ function save(b) {
   try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* storage unavailable */ }
 }
 
-// Coffee and BTC records stand whether or not the run was won; the clock only
-// counts when the mainframe is actually reached.
-export function recordRun({ won, seconds, coffee, bits }) {
+// Bucket and crown records stand whether or not the run was won; the clock only
+// counts when the Crown is actually reached.
+export function recordRun({ won, seconds, buckets, crowns }) {
   const b = loadBests();
   if (won && (b.bestSeconds === null || seconds < b.bestSeconds)) b.bestSeconds = seconds;
-  if (coffee > b.mostCoffee) b.mostCoffee = coffee;
-  if (bits > b.mostBits) b.mostBits = bits;
+  if (buckets > b.mostBuckets) b.mostBuckets = buckets;
+  if (crowns > b.mostCrowns) b.mostCrowns = crowns;
   save(b);
   return b;
 }
 
-const MUTE_KEY = 'techtony.muted.v1';
+const MUTE_KEY = 'charlotteman.muted.v1';
 
 export function loadMuted() {
   try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; }
@@ -44,7 +44,7 @@ export function saveMuted(v) {
   try { localStorage.setItem(MUTE_KEY, v ? '1' : '0'); } catch { /* unavailable */ }
 }
 
-const VOL_KEY = 'techtony.volume.v1';
+const VOL_KEY = 'charlotteman.volume.v1';
 
 export function loadVolume() {
   try {
@@ -63,6 +63,6 @@ export function formatTime(s) {
 }
 
 export function bestsLine(b) {
-  if (b.bestSeconds === null && !b.mostCoffee && !b.mostBits) return '';
-  return `Best run ${formatTime(b.bestSeconds)} · Most coffee ${b.mostCoffee} · Most BTC ${b.mostBits}`;
+  if (b.bestSeconds === null && !b.mostBuckets && !b.mostCrowns) return '';
+  return `Best run ${formatTime(b.bestSeconds)} · Most buckets ${b.mostBuckets} · Most crowns ${b.mostCrowns}`;
 }

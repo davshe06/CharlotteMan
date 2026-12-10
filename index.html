@@ -25,6 +25,7 @@
     <div class="hud" aria-live="off">
       <div class="stat"><span class="stat-label">Buckets</span><span class="stat-value" id="hud-buckets">0</span></div>
       <div class="stat"><span class="stat-label">Crowns</span><span class="stat-value accent" id="hud-crowns">0</span></div>
+      <div class="stat"><span class="stat-label">Passes</span><span class="stat-value" id="hud-passes">3</span></div>
       <div class="stat"><span class="stat-label">Timeouts</span><span class="stat-value dots" id="hud-lives">●●●</span></div>
       <div class="stat"><span class="stat-label">Clock</span><span class="stat-value" id="hud-time">300</span></div>
     </div>
@@ -33,7 +34,7 @@
   <div class="stage-fit">
   <div class="stage" id="stage">
     <canvas id="game" width="960" height="576"
-            aria-label="Charlotte Man: Queen City Showdown. A side-scrolling platformer played with the keyboard."
+            aria-label="Charlotte Man: Queen City Showdown. A side-scrolling platformer played with the keyboard: arrows or A and D to move, space to jump, F to throw a pass, S in the air to slam dunk."
             role="img"></canvas>
 
     <p class="sr-only">
@@ -158,11 +159,14 @@
       <div class="title-copy">
         <div class="kicker accent">Uptown is waiting &middot; bring back the Crown</div>
         <h2 id="title-heading">Charlotte Man vs the Jumbotron</h2>
-        <p>Game day in the Queen City, and the big screen has gone rogue. Rival blockers, a
-           referee with a grudge and a blimp cam are loose on Tryon Street. Tackle them, drain
-           the buckets, bank the crowns, and reach the Crown before the clock runs out.</p>
+        <p>Game day in the Queen City, and the big screen has gone rogue. Whistle-happy
+           referees have the run of Tryon Street and there are hornets in the air over the
+           light rail. Tackle them, throw a pass, slam one home, bank the crowns, and reach
+           the Crown before the clock runs out.</p>
         <ul class="keycaps">
-          <li>A / D — move</li><li>Space — jump</li><li>Shift — sprint</li><li>P — pause</li><li>M — music</li>
+          <li>A / D — move</li><li>Space — jump</li><li>Shift — sprint</li>
+          <li>F — throw a pass</li><li>S — slam dunk (in the air)</li>
+          <li>P — pause</li><li>M — music</li>
         </ul>
         <p class="bests" id="bests" hidden></p>
         <button class="btn" id="btn-start" type="button">Tip off</button>

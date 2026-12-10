@@ -76,5 +76,11 @@ export const sfx = {
   discharge:() => { beep(420, .18, 'square', .04); beepLater(120, 260, .24, 'square', .035); },
   life:    () => { beep(784, .1, 'triangle', .055); beepLater(95, 988, .1, 'triangle', .05);
                    beepLater(190, 1175, .3, 'triangle', .05); },
-  respawn: () => { beep(300, .1, 'triangle', .045); beepLater(110, 450, .16, 'triangle', .04); }
+  respawn: () => { beep(300, .1, 'triangle', .045); beepLater(110, 450, .16, 'triangle', .04); },
+  // A short upward whip for the throw, and a two-stage thud for the slam:
+  // the bang on contact, then the low boom of the shockwave going out.
+  pass:    () => { beep(380, .05, 'square', .03); beepLater(45, 620, .07, 'square', .028); },
+  dunk:    () => beep(900, .07, 'square', .035),
+  slam:    () => { beep(130, .16, 'sawtooth', .055); beepLater(70, 70, .3, 'sawtooth', .05); },
+  empty:   () => beep(180, .05, 'square', .02)
 };

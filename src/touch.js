@@ -5,11 +5,16 @@
 // with both a keyboard and a touchscreen must not be stuck with either input.
 // So the pads appear on the first real touch and disappear on the first key.
 
+// Three pads a side. Measured against the smallest stage the layout produces
+// (373px wide in phone portrait): at that breakpoint pads are 44px with a 6px
+// gap and 7px of padding, so a cluster is 158px and the pair comes to 316px.
 const PADS = [
   { id: 'tc-left',   key: 'arrowleft',  glyph: '◀', label: 'Move left',  side: 'left' },
   { id: 'tc-right',  key: 'arrowright', glyph: '▶', label: 'Move right', side: 'left' },
-  { id: 'tc-sprint', key: 'shift',      glyph: '»', label: 'Sprint',     side: 'right' },
+  { id: 'tc-sprint', key: 'shift',      glyph: '»', label: 'Sprint',     side: 'left' },
+  { id: 'tc-throw',  key: 'f',          glyph: '➤', label: 'Throw a pass', side: 'right' },
   { id: 'tc-jump',   key: ' ',          glyph: '▲', label: 'Jump',       side: 'right' },
+  { id: 'tc-dunk',   key: 's',          glyph: '▼', label: 'Slam dunk',  side: 'right' },
 ];
 
 const IDLE_FADE_MS = 3200;

@@ -1,4 +1,4 @@
-// All canvas drawing: parallax uptown skyline, tiles, the trophy, the hero,
+// All canvas drawing: the parallax city of Charlotte, tiles, the trophy, the hero,
 // particles and the post-process pass. Sprite art for enemies and the boss
 // lives in sprites.js so both files stay small.
 
@@ -13,6 +13,52 @@ export function makeLeds(spec) {
     r: Math.random() < .25 ? 2 : 1,
     p: Math.random() * 140
   }));
+}
+
+// --- The city -------------------------------------------------------------
+// Charlotte drawn as a composition, not a texture. The previous background
+// repeated one tower every 74px with a full grid of lit windows, and at a
+// glance that reads as a rack of blinking servers rather than a place. A
+// skyline only reads as a city when the silhouettes differ and come in a
+// fixed order, so the towers are a table laid out along a strip wider than
+// the whole level, most windows are dark, and the venues are pinned to the
+// district they belong to.
+
+const PARA_FAR = .22, PARA_MID = .40, PARA_RAIL = .62, PARA_NEAR = .78;
+const STRIP_FAR = 1180;          // wider than the level's own parallax travel,
+const STRIP_NEAR = 520;          // so the uptown core is passed exactly once
+const GROUND = 158;              // the turf line: the city stands on it, not
+                                 // above it, or a band of fog opens underneath
+const DECK = 118;                // the light rail viaduct
+
+// x along the strip, width, roofline, and which crown it wears. The heights
+// rise to a peak around x 482 and fall away either side — that profile is
+// what makes it a skyline instead of a fence.
+const TOWERS = [
+  [  10, 40, 104, 'slab' ], [  58, 38,  96, 'step' ], [ 104, 36,  88, 'slab' ],
+  [ 150, 42,  78, 'halo' ], [ 196, 34,  92, 'slab' ], [ 244, 40,  70, 'notch'],
+  [ 292, 36,  84, 'slab' ], [ 340, 34,  58, 'spire'], [ 386, 40,  74, 'step' ],
+  [ 434, 38,  46, 'halo' ], [ 482, 44,  34, 'crown'], [ 532, 36,  62, 'notch'],
+  [ 580, 32,  50, 'spire'], [ 630, 40,  68, 'step' ], [ 682, 38,  56, 'halo' ],
+  [ 734, 36,  76, 'slab' ], [ 786, 40,  64, 'notch'], [ 836, 34,  86, 'slab' ],
+  [ 886, 38,  72, 'step' ], [ 936, 40,  94, 'slab' ], [ 986, 36,  82, 'halo' ],
+  [1040, 38, 100, 'slab' ]
+];
+
+// Venues, pinned to the mid layer at the parallax position of the district
+// they sit in: stadium by the turf, ballpark uptown, grandstand at the
+// Speedway, arena over the Hive.
+const VENUES = [
+  [ 150, 'stadium'   ], [ 560, 'ballpark' ],
+  [ 980, 'grandstand'], [1400, 'arena'    ]
+];
+
+// Lit windows are scattered, never a grid. A full grid of evenly lit cells is
+// precisely what made the old background read as a rack of servers, so a
+// tower gets a handful of warm windows at hashed positions and nothing else.
+function windowAt(k, i, j, tick) {
+  const h = (k * 911 + i * 73 + j * 151) % 101;
+  return h < 13 && ((tick / 80 + h) | 0) % 11 !== 0;
 }
 
 export class Renderer {
@@ -43,53 +89,307 @@ export class Renderer {
   }
 
   background(cam, leds) {
-    const ctx = this.ctx, tick = this.tick;
+    this.stars(cam, leds);
+    this.skyline(cam);
+    this.venues(cam);
+    this.nearRow(cam);
+    this.rail(cam);
+  }
 
-    // Far window lights, drifting slowest.
+  // Aircraft lights and far-off windows, high up and barely moving.
+  stars(cam, leds) {
     for (const s of leds) {
-      const sx = s.x - cam * .25;
+      const sx = s.x - cam * .12;
       if (sx < -4 || sx > VW + 4) continue;
-      const on = ((tick + s.p * 3) % 150) > 50;
-      this.px(sx, s.y, s.r, s.r, on ? C.gold : '#241c4a');
+      const on = ((this.tick + s.p * 3) % 150) > 50;
+      this.px(sx, s.y * .45, s.r, s.r, on ? 'rgba(242,193,78,.45)' : 'rgba(122,102,200,.25)');
     }
+  }
 
-    // Mid skyline: uptown towers. Every third one gets a stepped, lit crown —
-    // that silhouette is what makes a skyline read as Charlotte rather than
-    // as a generic row of boxes.
-    for (let i = 0; i < 30; i++) {
-      const rx = (i * 74 - (cam * .32) % (74 * 30) + 74 * 30) % (74 * 30) - 37;
-      if (rx < -46 || rx > VW + 46) continue;
-      const tall = i % 3 === 0;
-      const top = tall ? 62 : 84;
-      this.px(rx, top, 44, 162 - top, '#1d1640');
-      this.px(rx, top, 44, 1, '#2b2258');
-      if (tall) {
-        this.px(rx + 6, top - 8, 32, 8, '#1d1640');
-        this.px(rx + 12, top - 14, 20, 6, '#221a4a');
-        this.px(rx + 20, top - 22, 4, 8, '#2b2258');
-        const lit = ((tick / 40 + i) | 0) % 6 !== 0;
-        this.px(rx + 12, top - 14, 20, 1, lit ? C.gold : C.goldLo);
-        this.px(rx + 21, top - 23, 2, 2, lit ? C.goldHi : C.goldLo);
+  // Uptown: a fixed run of towers, each with its own crown. The bodies are
+  // near-silhouettes — the crowns do the identifying, not the windows.
+  skyline(cam) {
+    const off = (cam * PARA_FAR) % STRIP_FAR;
+    for (let k = 0; k < TOWERS.length; k++) {
+      const [tx, w, top, style] = TOWERS[k];
+      // Draw each tower twice, one strip apart, so the run is seamless.
+      for (const shift of [0, STRIP_FAR]) {
+        const x = Math.round(tx - off + shift - 120);
+        if (x < -w - 24 || x > VW + 24) continue;
+        this.tower(x, w, top, style, k);
       }
-      for (let j = 0; j < 7; j++) this.px(rx + 3, (tall ? 67 : 89) + j * 10, 38, 7, '#211a48');
     }
+  }
 
-    // Near skyline: mid-rise blocks with windows going out one by one.
-    for (let i = 0; i < 34; i++) {
-      const rx = (i * 58 - (cam * .6) % (58 * 34) + 58 * 34) % (58 * 34) - 29;
-      if (rx < -40 || rx > VW + 40) continue;
-      this.px(rx, 96, 36, 66, '#272054');
-      this.px(rx + 1, 97, 34, 64, '#1c1540');
-      for (let j = 0; j < 6; j++) {
-        this.px(rx + 3, 100 + j * 10, 30, 7, '#2a2258');
-        this.px(rx + 5, 102 + j * 10, 12, 1, '#352a6e');
-        const on = ((tick / 26 + i * 2 + j) | 0) % 4;
-        this.px(rx + 28, 102 + j * 10, 2, 2, on ? C.a800 : C.gold);
+  tower(x, w, top, style) {
+    const tick = this.tick, k = x + w;
+    this.px(x, top, w, GROUND - top, '#1c1540');
+    this.px(x, top, w, 1, '#2a2158');
+    this.px(x + w - 1, top, 1, GROUND - top, '#16102f');
+
+    const cols = Math.max(2, (w - 8) / 8 | 0);
+    for (let j = 0; top + 8 + j * 11 < GROUND - 8; j++) {
+      for (let i = 0; i < cols; i++) {
+        if (!windowAt(k, i, j, tick)) continue;
+        this.px(x + 4 + i * 8, top + 8 + j * 11, 3, 4, '#3a2f74');
+        this.px(x + 4 + i * 8, top + 8 + j * 11, 3, 2, C.gold);
       }
     }
 
-    ctx.fillStyle = 'rgba(25,19,56,.55)';
-    ctx.fillRect(0, 80, VW, 92);
+    if (style === 'crown') {
+      // The one everybody names: tiers of lit vertical fins, stepping in.
+      const tiers = [[5, 11], [10, 9], [15, 8]];
+      let ty = top;
+      for (const [inset, th] of tiers) {
+        ty -= th;
+        this.px(x + inset, ty, w - inset * 2, th, '#241c52');
+        this.px(x + inset, ty, w - inset * 2, 1, '#3a2f74');
+        for (let i = x + inset + 1; i < x + w - inset - 1; i += 3) {
+          const on = ((tick / 36 + i) | 0) % 13 !== 0;
+          this.px(i, ty + 1, 2, th - 1, on ? C.gold : C.goldLo);
+        }
+      }
+      this.px(x + (w >> 1) - 1, ty - 7, 2, 7, '#2a2158');
+      this.px(x + (w >> 1) - 1, ty - 9, 2, 2, (tick / 30 | 0) % 2 ? C.goldHi : C.goldLo);
+    } else if (style === 'halo') {
+      // A flat roof wearing a band of lit façade strips.
+      this.px(x - 1, top - 4, w + 2, 4, '#241c52');
+      this.px(x - 1, top - 4, w + 2, 1, '#3a2f74');
+      for (let i = x + 2; i < x + w - 2; i += 5) {
+        const on = ((tick / 24 + i / 5) | 0) % 8 !== 0;
+        this.px(i, top - 3, 2, 11, on ? C.a500 : C.a800);
+      }
+    } else if (style === 'step') {
+      this.px(x + 5, top - 8, w - 10, 8, '#1c1540');
+      this.px(x + 5, top - 8, w - 10, 1, '#2a2158');
+      this.px(x + 11, top - 15, w - 22, 7, '#241c52');
+      this.px(x + 11, top - 15, w - 22, 1, C.goldLo);
+      const on = ((tick / 44 + x) | 0) % 5 !== 0;
+      this.px(x + 13, top - 13, w - 26, 2, on ? C.gold : C.goldLo);
+    } else if (style === 'spire') {
+      this.px(x + 3, top - 5, w - 6, 5, '#1c1540');
+      this.px(x + (w >> 1) - 1, top - 19, 2, 14, '#2a2158');
+      this.px(x + (w >> 1) - 1, top - 21, 2, 2, (tick / 34 | 0) % 2 ? C.goldHi : '#3a2f74');
+    } else if (style === 'notch') {
+      // A chamfered corner and one lit sign band near the top.
+      this.px(x, top, 6, 6, C.bg);
+      this.px(x + 1, top + 1, 4, 4, '#1c1540');
+      this.px(x + 2, top - 3, w - 4, 3, '#241c52');
+      const on = ((tick / 50 + x) | 0) % 6 !== 0;
+      this.px(x + 5, top + 10, w - 10, 3, on ? C.a500 : C.a800);
+    } else {
+      this.px(x - 1, top - 3, w + 2, 3, '#241c52');
+      this.px(x + 5, top - 6, 7, 3, '#1a1338');
+      this.px(x + w - 14, top - 5, 6, 2, '#1a1338');
+    }
+  }
+
+  // The venues, each one pinned to its district.
+  venues(cam) {
+    const off = cam * PARA_MID;
+    for (const [vx, kind] of VENUES) {
+      const x = Math.round(vx - off);
+      if (x < -150 || x > VW + 150) continue;
+      if (kind === 'stadium') this.stadium(x);
+      else if (kind === 'arena') this.arena(x);
+      else if (kind === 'ballpark') this.ballpark(x);
+      else this.grandstand(x);
+    }
+  }
+
+  // Floodlights on a mast, and the haze they throw. The haze is what tells
+  // you at a glance that the shape below it is a sports ground.
+  mast(x, y, h) {
+    const ctx = this.ctx;
+    this.px(x, y, 1, h, '#2a2158');
+    this.px(x - 4, y - 4, 9, 4, '#3a2f74');
+    for (let i = 0; i < 4; i++) this.px(x - 3 + i * 2, y - 3, 1, 2, C.goldHi);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 26);
+    g.addColorStop(0, 'rgba(255,227,155,.22)');
+    g.addColorStop(1, 'rgba(255,227,155,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // The football stadium: an open bowl lit from the inside, four masts.
+  stadium(x) {
+    const ctx = this.ctx, top = 100;
+    const g = ctx.createLinearGradient(0, top - 22, 0, top + 12);
+    g.addColorStop(0, 'rgba(255,227,155,0)');
+    g.addColorStop(1, 'rgba(255,227,155,.22)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x + 8, top - 22, 92, 34);
+
+    for (const mx of [x + 4, x + 34, x + 74, x + 104]) this.mast(mx, top - 8, 20);
+
+    ctx.fillStyle = '#241c52';
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND); ctx.lineTo(x + 2, top + 6);
+    ctx.quadraticCurveTo(x + 54, top - 8, x + 106, top + 6);
+    ctx.lineTo(x + 108, GROUND); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#4a3f85'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, top + 6);
+    ctx.quadraticCurveTo(x + 54, top - 8, x + 106, top + 6);
+    ctx.stroke();
+    this.px(x + 4, top + 8, 100, 1, 'rgba(242,193,78,.4)');
+
+    for (let i = 0; i < 13; i++) this.px(x + 6 + i * 8, top + 10, 1, GROUND - top - 10, '#1d1744');
+    this.px(x, GROUND - 12, 108, 12, '#201949');
+    this.px(x, GROUND - 12, 108, 1, '#352b6b');
+    for (let i = 0; i < 9; i++) {
+      const on = ((this.tick / 40 + i) | 0) % 7 !== 0;
+      this.px(x + 9 + i * 12, GROUND - 9, 6, 5, on ? C.a700 : '#1a1338');
+    }
+  }
+
+  // The arena: a rounded roof and a marquee running highlights.
+  arena(x) {
+    const ctx = this.ctx, top = 104;
+    ctx.fillStyle = '#241c52';
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND); ctx.lineTo(x, top + 16);
+    ctx.quadraticCurveTo(x + 43, top - 12, x + 86, top + 16);
+    ctx.lineTo(x + 86, GROUND); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#4a3f85'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, top + 16);
+    ctx.quadraticCurveTo(x + 43, top - 12, x + 86, top + 16);
+    ctx.stroke();
+
+    // The marquee: pixels that scroll, so it reads as a screen and not a wall.
+    this.px(x + 19, top + 3, 50, 13, '#140f30');
+    this.px(x + 19, top + 3, 50, 1, '#3a2f74');
+    for (let i = 0; i < 16; i++) {
+      for (let j = 0; j < 3; j++) {
+        const v = (i * 5 + j * 3 + (this.tick / 6 | 0)) % 16;
+        if (v > 9) continue;
+        this.px(x + 20 + i * 3, top + 5 + j * 3, 2, 2, v > 5 ? C.a400 : C.gold);
+      }
+    }
+    for (const mx of [x + 7, x + 79]) this.mast(mx, top + 8, 12);
+
+    // Glazed frontage, two storeys of teal light.
+    this.px(x + 4, top + 20, 78, 10, '#1b1442');
+    for (let i = 0; i < 12; i++) {
+      const on = ((this.tick / 30 + i * 3) | 0) % 5 !== 0;
+      this.px(x + 6 + i * 6, top + 21, 4, 8, on ? C.a700 : '#1a1338');
+    }
+    this.px(x, GROUND - 10, 86, 10, '#201949');
+    this.px(x, GROUND - 10, 86, 1, '#352b6b');
+    this.px(x + 36, GROUND - 8, 14, 8, 'rgba(255,227,155,.3)');   // lit doors
+  }
+
+  // The ballpark: a smaller, asymmetric stand with a scoreboard uptown.
+  ballpark(x) {
+    const top = 116;
+    for (const mx of [x + 4, x + 30, x + 64]) this.mast(mx, top - 6, 16);
+    this.px(x, top + 6, 72, GROUND - top - 6, '#241c52');
+    this.px(x, top + 6, 72, 1, '#4a3f85');
+    this.px(x + 2, top + 1, 42, 5, '#241c52');
+    this.px(x + 2, top + 1, 42, 1, 'rgba(242,193,78,.35)');
+    for (let i = 0; i < 9; i++) this.px(x + 5 + i * 8, top + 8, 1, GROUND - top - 8, '#1d1744');
+    this.px(x + 49, top - 9, 23, 14, '#140f30');
+    this.px(x + 49, top - 9, 23, 1, '#3a2f74');
+    for (let i = 0; i < 6; i++) {
+      const on = ((this.tick / 22 + i) | 0) % 4 !== 0;
+      this.px(x + 51 + i * 3, top - 7, 2, 5, on ? C.gold : C.goldLo);
+    }
+    this.px(x + 51, top - 1, 19, 3, 'rgba(0,166,160,.5)');
+  }
+
+  // The Speedway: a long tiered grandstand under a tri-oval pylon.
+  grandstand(x) {
+    const top = 120;
+    this.px(x + 60, top - 26, 4, 26, '#2a2158');
+    this.px(x + 51, top - 35, 22, 10, '#241c52');
+    this.px(x + 51, top - 35, 22, 1, '#4a3f85');
+    for (let i = 0; i < 6; i++) {
+      const on = ((this.tick / 18 + i) | 0) % 5 !== 0;
+      this.px(x + 53 + i * 3, top - 33, 2, 6, on ? C.gold : C.goldLo);
+    }
+    for (let t = 0; t < 3; t++) {
+      this.px(x + t * 3, top + 4 + t * 5, 112 - t * 6, 5, t ? '#241c52' : '#2b2260');
+      this.px(x + t * 3, top + 4 + t * 5, 112 - t * 6, 1, '#4a3f85');
+    }
+    for (const mx of [x + 10, x + 102]) this.mast(mx, top, 14);
+    this.px(x, GROUND - 10, 114, 10, '#201949');
+    this.px(x, GROUND - 10, 114, 1, '#352b6b');
+    // Crowd: a sparse stipple that shifts, so the stand looks occupied.
+    for (let i = 0; i < 28; i++) {
+      if (((i * 17 + (this.tick / 50 | 0)) % 5) > 2) continue;
+      this.px(x + 5 + i * 4, top + 5 + (i % 3) * 5, 1, 1, i % 2 ? C.n400 : C.a400);
+    }
+  }
+
+  // The near row: low blocks and street trees, almost silhouettes, so they
+  // frame the turf instead of competing with the skyline behind them.
+  nearRow(cam) {
+    const off = (cam * PARA_NEAR) % STRIP_NEAR;
+    for (let k = 0; k < 12; k++) {
+      for (const shift of [0, STRIP_NEAR]) {
+        const x = Math.round(k * 44 - off + shift - 60);
+        if (x < -46 || x > VW + 8) continue;
+        const top = GROUND - (16 + (k % 4) * 6);
+        this.px(x, top, 38, GROUND - top, '#15102e');
+        this.px(x, top, 38, 1, '#201949');
+        for (let i = 0; i < 4; i++) {
+          const on = ((this.tick / 60 + k * 3 + i) | 0) % 6 === 0;
+          if (on) this.px(x + 5 + i * 9, top + 5, 4, 4, 'rgba(242,193,78,.4)');
+        }
+        this.px(x + 40, GROUND - 11, 2, 11, '#120d26');       // street tree
+        this.px(x + 37, GROUND - 17, 8, 7, '#10211b');
+        this.px(x + 38, GROUND - 18, 6, 2, '#15291f');
+      }
+    }
+  }
+
+  // The light rail: an elevated viaduct with trains that run on their own
+  // clock rather than the camera's, so the line stays alive while you stand
+  // still. Two of them, going opposite ways.
+  rail(cam) {
+    const off = cam * PARA_RAIL;
+
+    this.px(0, DECK - 13, VW, 1, 'rgba(58,47,116,.6)');       // catenary wire
+    const pitch = 48, pierOff = ((off % pitch) + pitch) % pitch;
+    for (let x = -pierOff; x < VW + pitch; x += pitch) {
+      this.px(x, DECK + 4, 5, GROUND - DECK - 4, '#191338');  // pier
+      this.px(x, DECK + 4, 1, GROUND - DECK - 4, '#2a2158');
+      this.px(x + 2, DECK - 13, 1, 13, '#241c52');            // catenary pole
+    }
+    this.px(0, DECK, VW, 4, '#1b1442');                       // deck
+    this.px(0, DECK, VW, 1, '#3a2f74');
+    this.px(0, DECK + 4, VW, 1, '#120d26');
+
+    // The loop lengths are deliberately short and coprime-ish: on an 1800px
+    // loop a train is on screen about a sixth of the time, which means the
+    // line reads as abandoned. At these spans one is usually in sight and
+    // the two never fall into step.
+    for (const [speed, dir, phase, span] of [[.55, 1, 0, 820], [.45, -1, 410, 980]]) {
+      let tx = (this.tick * speed + phase) % span;
+      if (dir < 0) tx = span - tx;
+      tx = ((tx - off % span) % span + span) % span - 90;
+      this.train(Math.round(tx), dir);
+    }
+  }
+
+  train(x, dir) {
+    if (x < -70 || x > VW + 6) return;
+    const y = DECK - 10;
+    for (let c = 0; c < 3; c++) {
+      const cx = x + c * 22;
+      if (cx < -22 || cx > VW + 2) continue;
+      this.px(cx, y, 20, 10, C.n300);                 // silver body
+      this.px(cx, y, 20, 2, C.n100);
+      this.px(cx, y + 6, 20, 2, C.a600);              // livery stripe
+      this.px(cx, y + 9, 20, 1, C.n700);
+      for (let i = 0; i < 4; i++) this.px(cx + 2 + i * 5, y + 2, 3, 4, 'rgba(255,227,155,.8)');
+      this.px(cx + 20, y, 2, 10, '#140f30');          // gap between cars
+      this.px(cx + 2, y + 10, 3, 1, '#120d26');       // bogies
+      this.px(cx + 15, y + 10, 3, 1, '#120d26');
+    }
+    this.px(dir > 0 ? x + 66 : x - 2, y + 3, 2, 2, C.goldHi);     // headlight
+    this.px(dir > 0 ? x - 2 : x + 66, y + 3, 2, 2, '#9c2b2b');    // tail light
   }
 
   tiles(world) {
@@ -202,6 +502,18 @@ export class Renderer {
     const ctx = this.ctx;
     const x = Math.round(p.x - cam), y = Math.round(p.y), f = p.face;
     const walk = Math.floor(p.anim) % 4, air = !p.onGround;
+    const slam = !!p.dunk;
+
+    // Mid-slam: streaks above him, because a committed drop needs to look
+    // committed. They trail upward, which is where he has just been.
+    if (slam) {
+      for (let i = 0; i < 4; i++) {
+        this.px(x + 1 + i * 3, y - 6 - (i % 2) * 4, 1, 7 + (i % 2) * 3,
+                i % 2 ? 'rgba(242,193,78,.45)' : 'rgba(143,240,234,.4)');
+      }
+      ctx.fillStyle = 'rgba(242,193,78,.10)';
+      ctx.fillRect(x - 2, y - 2, p.w + 4, p.h + 4);
+    }
 
     // The helmet: a gold cage of light rather than a flat box, so it reads as
     // padding-up rather than as a debug rectangle.
@@ -221,7 +533,7 @@ export class Renderer {
     // on the side away from the facing direction and lifts when airborne, so
     // the hair sells the jump as much as the pose does.
     const mx = f > 0 ? x - 2 : x + 9;
-    const lift = air ? -2 : (walk === 1 ? 0 : walk === 3 ? 1 : 0);
+    const lift = slam ? -5 : air ? -2 : (walk === 1 ? 0 : walk === 3 ? 1 : 0);
     this.px(mx, y + 1, 4, 11 + lift, C.hairLo);
     this.px(mx + (f > 0 ? 1 : 0), y + 2, 3, 10 + lift, C.hair);
     this.px(mx + (f > 0 ? 0 : 1), y + 11 + lift, 3, 2, C.hairHi);
@@ -246,12 +558,22 @@ export class Renderer {
     this.px(x + 4, y + 9, 4, 3, C.shirt);              // number panel
     this.px(x + 5, y + 10, 2, 1, C.trim);
 
-    const swing = air ? -2 : (walk === 1 ? 1 : walk === 3 ? -1 : 0);
-    this.px(f > 0 ? x + 10 : x, y + 8 + swing, 2, 4, C.suit);
-    this.px(f > 0 ? x + 10 : x, y + 12 + swing, 2, 1, C.skin);
+    if (slam) {
+      // The slamming arm, reaching up past the head with the ball in it.
+      const ax = f > 0 ? x + 9 : x;
+      this.px(ax, y - 5, 2, 9, C.suit);
+      this.px(ax, y - 7, 2, 2, C.skin);
+      this.px(ax - 1, y - 11, 4, 4, C.ballLo);
+      this.px(ax, y - 10, 2, 2, C.ball);
+    } else {
+      const swing = air ? -2 : (walk === 1 ? 1 : walk === 3 ? -1 : 0);
+      this.px(f > 0 ? x + 10 : x, y + 8 + swing, 2, 4, C.suit);
+      this.px(f > 0 ? x + 10 : x, y + 12 + swing, 2, 1, C.skin);
+    }
 
     this.px(x + 2, y + 13, 7, 1, C.trim);              // shorts
-    if (air) { this.px(x + 2, y + 14, 3, 2, C.n100); this.px(x + 7, y + 13, 3, 3, C.n100); }
+    if (slam) { this.px(x + 2, y + 14, 4, 2, C.n100); this.px(x + 6, y + 14, 4, 2, C.n100); }
+    else if (air) { this.px(x + 2, y + 14, 3, 2, C.n100); this.px(x + 7, y + 13, 3, 3, C.n100); }
     else if (walk === 1) { this.px(x + 1, y + 14, 4, 2, C.n100); this.px(x + 7, y + 14, 3, 2, C.n100); }
     else if (walk === 3) { this.px(x + 2, y + 14, 3, 2, C.n100); this.px(x + 6, y + 14, 4, 2, C.n100); }
     else { this.px(x + 2, y + 14, 3, 2, C.n100); this.px(x + 6, y + 14, 3, 2, C.n100); }

@@ -1,12 +1,14 @@
 // Bootstrap, game loop and the screen state machine.
 
-import { T, VW, VH, SCALE, SPEC } from './level.js';
+import { T, VW, VH, SCALE, SPEC, C } from './level.js';
 import { World, createLoop } from './engine.js';
 import { Renderer, makeLeds } from './render.js';
 import { makePlayer, makeFx, stepPlayer, stepFx, makeEnemies, stepEnemies,
          makePickups, stepPickups, makeBoss, stepBoss, stepShots,
+         makePass, stepPasses, ring, burst, DUNK_RADIUS,
          openGate } from './entities.js';
-import { drawEnemy, drawBall, drawCrown, drawPops, drawBoss, drawShot } from './sprites.js';
+import { drawEnemy, drawBall, drawCrown, drawPops, drawBoss, drawShot,
+         drawPass, drawRings } from './sprites.js';
 import { FIRE_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
          auraVisible, drawAura, drawDrop } from './powerup.js';
 import { sfx, context as audioContext, setVolume } from './audio.js';
@@ -18,12 +20,13 @@ import * as music from './music.js';
 const START_LIVES = 3;
 const MAX_LIVES = 5;              // the HUD shows lives as dots; keep it legible
 const START_TIME = 300;
+const START_PASSES = 3;   // the bag you set off with
 const RESPAWN_INVULN = 3 * 60;    // 3 seconds of grace on a fresh life
 
 const el = id => document.getElementById(id);
 const dom = {
   canvas: el('game'),
-  buckets: el('hud-buckets'), crowns: el('hud-crowns'),
+  buckets: el('hud-buckets'), crowns: el('hud-crowns'), passes: el('hud-passes'),
   lives: el('hud-lives'), time: el('hud-time'),
   progress: el('status-progress'), level: el('status-level'),
   screens: {
@@ -42,10 +45,11 @@ const keys = Object.create(null);
 
 const game = {
   screen: 'title',
-  state: { buckets: 0, crowns: 0, lives: START_LIVES, time: START_TIME, pct: 0 },
+  state: { buckets: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
+           time: START_TIME, pct: 0 },
   world: null, player: null, fx: null, leds: null,
   enemies: [], balls: [], crowns: [],
-  boss: null, bossDown: false, shots: [], drops: [],
+  boss: null, bossDown: false, shots: [], drops: [], passes: [],
   timeF: START_TIME * 60, goalX: SPEC.goal * T
 };
 
@@ -62,6 +66,7 @@ function loadLevel() {
   game.bossDown = false;
   game.shots = [];
   game.drops = [];
+  game.passes = [];
   game.timeF = START_TIME * 60;
   game.world.updateCamera(game.player);
 }
@@ -69,7 +74,8 @@ function loadLevel() {
 function start() {
   audioContext();                       // first user gesture: unlock audio
   music.play('level');
-  game.state = { buckets: 0, crowns: 0, lives: START_LIVES, time: START_TIME, pct: 0 };
+  game.state = { buckets: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
+                 time: START_TIME, pct: 0 };
   loadLevel();
   setScreen('play');
   sfx.start();
@@ -91,6 +97,7 @@ function respawn() {
 
   game.shots = [];                 // don't respawn into a bolt already in flight
   game.drops = [];
+  game.passes = [];
   game.fx = makeFx();
   game.timeF = START_TIME * 60;
   state.time = START_TIME;
@@ -136,11 +143,44 @@ function setScreen(next) {
   }
 }
 
+function retireBoss() {
+  game.boss = null;
+  game.bossDown = true;
+  game.shots = [];
+  openGate(game.world, SPEC.gate);
+  music.play('level');
+}
+
 function step() {
   const { world, player, fx, state } = game;
-  const out = { buckets: 0, crowns: 0, died: false, crate: null, power: false, life: false };
+  const out = { buckets: 0, crowns: 0, died: false, crate: null, power: false, life: false,
+                wantThrow: false, dunked: null, bossDown: false };
 
   stepPlayer(world, player, keys, fx, out);
+
+  // The throw: stepPlayer only reports the intent, because the bag lives here.
+  if (out.wantThrow && !player.dead) {
+    if (state.passes > 0) { state.passes--; game.passes.push(makePass(player)); sfx.pass(); }
+    else sfx.empty();
+  }
+
+  // The slam landing: a shockwave that clears everything standing on the same
+  // ground within reach. That radius is the whole reason to take the risk.
+  if (out.dunked) {
+    ring(fx, out.dunked.x, out.dunked.y);
+    sfx.slam();
+    let hits = 0;
+    for (const e of game.enemies) {
+      if (!e.alive || e.kind === 'hornet') continue;        // hornets are above it
+      if (Math.abs(e.x + e.w / 2 - out.dunked.x) > DUNK_RADIUS) continue;
+      if (Math.abs(e.y + e.h - out.dunked.y) > 26) continue; // same floor, not a deck below
+      e.alive = false;
+      hits++;
+      burst(fx, e.x + e.w / 2, e.y + 6, C.gold);
+      fx.pops.push({ x: e.x, y: e.y, vy: -1, life: 34, kind: 'tackled' });
+    }
+    if (hits) sfx.stomp();
+  }
 
   // One roll across three outcomes, so the two drop chances stay exactly a
   // quarter each rather than compounding.
@@ -151,6 +191,10 @@ function step() {
       sfx.drop();
     } else if (roll < FIRE_CHANCE + LIFE_CHANCE) {
       game.drops.push(makeDrop('life', out.crate.c, out.crate.r));
+      sfx.drop();
+    } else if (roll < FIRE_CHANCE + LIFE_CHANCE + .25) {
+      state.passes += 2;
+      fx.pops.push({ x: out.crate.c * T, y: out.crate.r * T - 4, vy: -.9, life: 60, kind: 'passes' });
       sfx.drop();
     } else if (Math.random() < .3) {
       player.shield = 1;
@@ -172,13 +216,11 @@ function step() {
     music.play('boss');
     sfx.bossIn();
   }
-  if (game.boss && stepBoss(game.boss, player, game.shots, fx, out)) {
-    game.boss = null;
-    game.bossDown = true;
-    game.shots = [];
-    openGate(world, SPEC.gate);
-    music.play('level');
-  }
+  if (game.boss && stepBoss(game.boss, player, game.shots, fx, out)) retireBoss();
+  // Passes can finish the fight too, so the retirement has to be reachable
+  // from either route rather than living inside the stomp branch.
+  game.passes = stepPasses(world, game.passes, game.enemies, game.boss, fx, out);
+  if (out.bossDown && game.boss) retireBoss();
   game.shots = stepShots(world, game.shots, player, fx);
   state.buckets += out.buckets;
   state.crowns += out.crowns;
@@ -220,6 +262,8 @@ function draw() {
     for (const g of game.drops) if (onScreen(g.x)) drawDrop(renderer, g, cam);
     if (game.boss) drawBoss(renderer, game.boss, cam);
     for (const o of game.shots) drawShot(renderer, o, cam);
+    for (const o of game.passes) drawPass(renderer, o, cam);
+    drawRings(renderer, game.fx, cam);
 
     renderer.particles(game.fx, cam);
     drawPops(renderer, game.fx.pops, cam);
@@ -243,12 +287,13 @@ let lastHud = '';
 function syncHud() {
   const s = game.state;
   const zone = game.player ? zoneName(game.player.x) : SPEC.zones[0][1];
-  const key = `${s.buckets}|${s.crowns}|${s.lives}|${s.time}|${s.pct}|${zone}`;
+  const key = `${s.buckets}|${s.crowns}|${s.passes}|${s.lives}|${s.time}|${s.pct}|${zone}`;
   if (key === lastHud) return;
   lastHud = key;
   dom.level.textContent = zone;
   dom.buckets.textContent = s.buckets;
   dom.crowns.textContent = s.crowns;
+  dom.passes.textContent = s.passes;
   dom.lives.textContent = '● '.repeat(Math.max(0, s.lives)).trim() || '—';
   dom.time.textContent = String(s.time).padStart(3, '0');
   dom.progress.textContent = `Route to the Crown — ${s.pct}%`;

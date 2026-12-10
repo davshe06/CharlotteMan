@@ -4,9 +4,10 @@ A browser platformer set on a game-day night in uptown Charlotte.
 
 **▶ Play: https://davshe06.github.io/CharlotteMan/**
 
-Game day in the Queen City, and the big screen has gone rogue. Rival blockers, a referee
-with a grudge and a blimp cam are loose on Tryon Street. Tackle them, drain the buckets,
-bank the crowns, take down Jumbotron Max and reach the Crown before the clock runs out.
+Game day in the Queen City, and the big screen has gone rogue. Whistle-happy referees have
+the run of Tryon Street and there are hornets in the air over the light rail. Tackle them,
+throw a pass, slam one home, bank the crowns, take down Jumbotron Max and reach the Crown
+before the clock runs out.
 
 The route runs 300 tiles through four districts — the turf, Tryon Street, the Speedway and
 the Hive — before the showdown. The status bar names the district you are standing in.
@@ -51,12 +52,30 @@ that is not bluegrass at all — it is there to keep this a video game.
 | `A` / `D` or `←` / `→` | move |
 | `Space`, `W` or `↑` | jump |
 | `Shift` | sprint |
+| `F` | throw a pass |
+| `S` or `↓` | slam dunk (airborne only) |
 | `P` | pause |
 | `M` | music on/off |
 | `Enter` | start / restart |
 
-On a touchscreen, pads fade in at the corners of the play area: move on the left, jump and
-sprint on the right. Three timeouts, a 300-second clock, and checkpoint respawns as above.
+On a touchscreen, pads fade in at the corners of the play area: move and sprint on the left,
+throw, jump and dunk on the right. Three timeouts, a 300-second clock, and checkpoint
+respawns as above.
+
+## The two ways to hit something
+
+A stomp is still free and still the bread and butter. The other two cost you something.
+
+**The pass.** `F` throws a football that arcs, bounces once and dies on a wall. It kills a
+ref or a hornet outright and takes a point off Jumbotron Max, which makes the bag the one
+genuinely ranged answer to the boss. You start with three and crates restock you two at a
+time, so it is a resource, not a weapon — the HUD counts what is left.
+
+**The dunk.** `S` in mid-air cancels the jump and sends Charlotte Man straight down, hard.
+You cannot steer out of it once it starts. He kills anything he lands on, and the landing
+puts out a shockwave that clears every ref standing on the same ground within about two
+tiles. Hornets fly above it. Committing to a slam over a gap is how you die, which is the
+point: it is a decision, not a free hit.
 
 ## Running it locally
 

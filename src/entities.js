@@ -67,15 +67,15 @@ export function stepFx(fx) {
   fx.rings = fx.rings.filter(o => { o.r += 2.4; o.life--; return o.life > 0; });
 }
 
-// Head-bump onto a tile. Crates pop a ball and convert to a spent crate;
+// Head-bump onto a tile. Crates pop a can and convert to a spent crate;
 // 30% of the time they also hand out a one-hit helmet.
 export function bumpTile(world, fx, h, out) {
   if (h.t === 3) {
     world.grid[h.r][h.c] = 4;
-    fx.pops.push({ x: h.c * T + 4, y: h.r * T - 6, vy: -1.5, life: 38, kind: 'ball' });
+    fx.pops.push({ x: h.c * T + 4, y: h.r * T - 6, vy: -1.5, life: 38, kind: 'can' });
     burst(fx, h.c * T + 8, h.r * T + 2, C.a400);
     sfx.crate();
-    out.buckets += 1;
+    out.pints += 1;
     out.crate = { c: h.c, r: h.r };   // the caller decides what the crate yields
   } else if (h.t === 2) {
     sfx.bleacher();
@@ -84,7 +84,7 @@ export function bumpTile(world, fx, h, out) {
 }
 
 // One 60 Hz tick of player physics. `out` collects side effects the caller
-// applies to game state (balls gained, death). Returns nothing.
+// applies to game state (pints gained, death). Returns nothing.
 export function stepPlayer(world, p, keys, fx, out) {
   if (p.dead) {
     p.vy += ACCEL;
@@ -262,21 +262,21 @@ export function stepEnemies(world, enemies, p, fx) {
 // ---- pickups ----
 
 export function makePickups(spec) {
-  const balls = [];
-  spec.balls.forEach(([x, y, n]) => {
-    for (let k = 0; k < n; k++) balls.push({ x: (x + k) * T + 4, y: y * T + 4, got: false });
+  const pints = [];
+  spec.pints.forEach(([x, y, n]) => {
+    for (let k = 0; k < n; k++) pints.push({ x: (x + k) * T + 4, y: y * T + 4, got: false });
   });
   const crowns = spec.crowns.map(([x, y]) => ({ x: x * T + 3, y: y * T + 3, got: false }));
-  return { balls, crowns };
+  return { pints, crowns };
 }
 
-export function stepPickups(p, balls, crowns, fx, out) {
-  for (const c of balls) {
+export function stepPickups(p, pints, crowns, fx, out) {
+  for (const c of pints) {
     if (c.got || !(p.x < c.x + 10 && p.x + p.w > c.x && p.y < c.y + 12 && p.y + p.h > c.y)) continue;
     c.got = true;
-    out.buckets += 1;
+    out.pints += 1;
     fx.pops.push({ x: c.x, y: c.y, vy: -1.4, life: 26, kind: 'plus' });
-    sfx.ball();
+    sfx.pint();
   }
   for (const b of crowns) {
     if (b.got || !(p.x < b.x + 12 && p.x + p.w > b.x && p.y < b.y + 12 && p.y + p.h > b.y)) continue;

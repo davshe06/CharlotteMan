@@ -83,16 +83,22 @@ export function drawEnemy(r, e, cam) {
   }
 }
 
-export function drawBall(r, x, y) {
+// The collectible: a tallboy can. Narrow, flat-topped and banded, so it can
+// never be mistaken for the power-up pint — that one is wide, glass, and wears
+// a head of foam. Shape carries the difference, not just colour.
+export function drawCan(r, x, y) {
   y = y + Math.sin((r.tick + x) * .08) * 1.2;
-  r.px(x + 2, y, 5, 1, C.ball);
-  r.px(x + 1, y + 1, 7, 1, C.ball);
-  r.px(x, y + 2, 9, 5, C.ball);
-  r.px(x + 1, y + 7, 7, 1, C.ballLo);
-  r.px(x + 2, y + 8, 5, 1, C.ballLo);
-  r.px(x + 2, y + 1, 3, 1, '#e8995c');            // highlight
-  r.px(x + 4, y, 1, 9, C.ballLo);                 // seams
-  r.px(x, y + 4, 9, 1, C.ballLo);
+  r.px(x + 1, y, 6, 1, C.n500);                   // lid rim
+  r.px(x + 1, y + 1, 6, 1, C.n200);
+  r.px(x + 2, y + 1, 3, 1, C.n100);               // light catching the lid
+  r.px(x + 1, y + 2, 6, 1, C.n500);               // neck
+  r.px(x + 1, y + 3, 6, 7, C.brew);               // body
+  r.px(x + 1, y + 3, 1, 7, C.brewHi);             // lit edge
+  r.px(x + 6, y + 3, 1, 7, C.brewLo);             // shaded edge
+  r.px(x + 1, y + 5, 6, 3, C.a700);               // label band
+  r.px(x + 1, y + 5, 6, 1, C.a500);
+  r.px(x + 3, y + 6, 2, 1, C.goldHi);             // the pip on the label
+  r.px(x + 1, y + 10, 6, 1, C.brewLo);            // base
 }
 
 export function drawCrown(r, b, cam) {
@@ -188,7 +194,7 @@ const POP_COLOR = { crown: C.gold, plus: C.n200, brew: C.brewHi, timeout: C.a300
 export function drawPops(r, pops, cam) {
   for (const o of pops) {
     const x = o.x - cam;
-    if (o.kind === 'ball') { drawBall(r, Math.round(x), Math.round(o.y)); continue; }
+    if (o.kind === 'can') { drawCan(r, Math.round(x), Math.round(o.y)); continue; }
     r.ctx.font = '600 7px Inter, sans-serif';
     r.ctx.fillStyle = POP_COLOR[o.kind] || C.a400;
     r.ctx.fillText(POP_TEXT[o.kind] || '', x, o.y);

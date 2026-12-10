@@ -7,7 +7,7 @@ import { makePlayer, makeFx, stepPlayer, stepFx, makeEnemies, stepEnemies,
          makePickups, stepPickups, makeBoss, stepBoss, stepShots,
          makePass, stepPasses, ring, burst, DUNK_RADIUS,
          openGate } from './entities.js';
-import { drawEnemy, drawBall, drawCrown, drawPops, drawBoss, drawShot,
+import { drawEnemy, drawCan, drawCrown, drawPops, drawBoss, drawShot,
          drawPass, drawRings } from './sprites.js';
 import { BREW_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
          auraVisible, drawAura, drawDrop } from './powerup.js';
@@ -26,7 +26,7 @@ const RESPAWN_INVULN = 3 * 60;    // 3 seconds of grace on a fresh life
 const el = id => document.getElementById(id);
 const dom = {
   canvas: el('game'),
-  buckets: el('hud-buckets'), crowns: el('hud-crowns'), passes: el('hud-passes'),
+  pints: el('hud-pints'), crowns: el('hud-crowns'), passes: el('hud-passes'),
   lives: el('hud-lives'), time: el('hud-time'),
   progress: el('status-progress'), level: el('status-level'),
   screens: {
@@ -45,10 +45,10 @@ const keys = Object.create(null);
 
 const game = {
   screen: 'title',
-  state: { buckets: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
+  state: { pints: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
            time: START_TIME, pct: 0 },
   world: null, player: null, fx: null, leds: null,
-  enemies: [], balls: [], crowns: [],
+  enemies: [], pints: [], crowns: [],
   boss: null, bossDown: false, shots: [], drops: [], passes: [],
   timeF: START_TIME * 60, goalX: SPEC.goal * T
 };
@@ -60,7 +60,7 @@ function loadLevel() {
   game.leds = makeLeds(SPEC);
   game.enemies = makeEnemies(SPEC);
   const pickups = makePickups(SPEC);
-  game.balls = pickups.balls;
+  game.pints = pickups.pints;
   game.crowns = pickups.crowns;
   game.boss = null;
   game.bossDown = false;
@@ -74,7 +74,7 @@ function loadLevel() {
 function start() {
   audioContext();                       // first user gesture: unlock audio
   music.play('level');
-  game.state = { buckets: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
+  game.state = { pints: 0, crowns: 0, lives: START_LIVES, passes: START_PASSES,
                  time: START_TIME, pct: 0 };
   loadLevel();
   setScreen('play');
@@ -128,7 +128,7 @@ function setScreen(next) {
     showBests(recordRun({
       won: next === 'win',
       seconds: START_TIME - game.state.time,
-      buckets: game.state.buckets,
+      pints: game.state.pints,
       crowns: game.state.crowns
     }));
   }
@@ -138,7 +138,7 @@ function setScreen(next) {
   }
   if (next === 'win') {
     dom.winNote.textContent =
-      `Charlotte Man took the Jumbotron down, drained ${game.state.buckets} buckets and ` +
+      `Charlotte Man took the Jumbotron down, sank ${game.state.pints} pints and ` +
       `banked ${game.state.crowns} crowns on the way uptown. The Queen City keeps its Crown.`;
   }
 }
@@ -153,7 +153,7 @@ function retireBoss() {
 
 function step() {
   const { world, player, fx, state } = game;
-  const out = { buckets: 0, crowns: 0, died: false, crate: null, power: false, life: false,
+  const out = { pints: 0, crowns: 0, died: false, crate: null, power: false, life: false,
                 wantThrow: false, dunked: null, bossDown: false };
 
   stepPlayer(world, player, keys, fx, out);
@@ -204,7 +204,7 @@ function step() {
 
   if (!player.dead) {
     stepEnemies(world, game.enemies, player, fx);
-    stepPickups(player, game.balls, game.crowns, fx, out);
+    stepPickups(player, game.pints, game.crowns, fx, out);
   }
   game.drops = stepDrops(world, game.drops, player, fx, out);
   if (out.power) player.power = POWER_TICKS;
@@ -222,7 +222,7 @@ function step() {
   game.passes = stepPasses(world, game.passes, game.enemies, game.boss, fx, out);
   if (out.bossDown && game.boss) retireBoss();
   game.shots = stepShots(world, game.shots, player, fx);
-  state.buckets += out.buckets;
+  state.pints += out.pints;
   state.crowns += out.crowns;
 
   if (out.died) {
@@ -256,7 +256,7 @@ function draw() {
 
     // Cull in screen space: anything outside the 320px viewport costs nothing.
     const onScreen = wx => wx - cam > -30 && wx - cam < VW + 30;
-    for (const c of game.balls) if (!c.got && onScreen(c.x)) drawBall(renderer, Math.round(c.x - cam), Math.round(c.y));
+    for (const c of game.pints) if (!c.got && onScreen(c.x)) drawCan(renderer, Math.round(c.x - cam), Math.round(c.y));
     for (const b of game.crowns) if (!b.got && onScreen(b.x)) drawCrown(renderer, b, cam);
     for (const e of game.enemies) if (e.alive && onScreen(e.x)) drawEnemy(renderer, e, cam);
     for (const g of game.drops) if (onScreen(g.x)) drawDrop(renderer, g, cam);
@@ -287,11 +287,11 @@ let lastHud = '';
 function syncHud() {
   const s = game.state;
   const zone = game.player ? zoneName(game.player.x) : SPEC.zones[0][1];
-  const key = `${s.buckets}|${s.crowns}|${s.passes}|${s.lives}|${s.time}|${s.pct}|${zone}`;
+  const key = `${s.pints}|${s.crowns}|${s.passes}|${s.lives}|${s.time}|${s.pct}|${zone}`;
   if (key === lastHud) return;
   lastHud = key;
   dom.level.textContent = zone;
-  dom.buckets.textContent = s.buckets;
+  dom.pints.textContent = s.pints;
   dom.crowns.textContent = s.crowns;
   dom.passes.textContent = s.passes;
   dom.lives.textContent = '● '.repeat(Math.max(0, s.lives)).trim() || '—';

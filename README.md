@@ -19,7 +19,7 @@ the Hive — before the showdown. The status bar names the district you are stan
 
 Dying does not rewind the level. You restart at the nearest safe ground to where you fell,
 with three seconds of invulnerability. The world keeps its state: enemies you tackled stay
-down, crates you opened stay open, and damage dealt to the boss sticks. Bucket and crown
+down, crates you opened stay open, and damage dealt to the boss sticks. Pint and crown
 totals carry over. You get three timeouts, and can hold up to five.
 
 Head-butt an equipment crate and a quarter of the time it releases a **craft beer**, a

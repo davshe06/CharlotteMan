@@ -2,7 +2,7 @@
 // windows and blocked site data throw on access rather than returning null.
 
 const KEY = 'charlotteman.bests.v1';
-const EMPTY = { bestSeconds: null, mostBuckets: 0, mostCrowns: 0 };
+const EMPTY = { bestSeconds: null, mostPints: 0, mostCrowns: 0 };
 
 export function loadBests() {
   try {
@@ -11,7 +11,9 @@ export function loadBests() {
     const b = JSON.parse(raw);
     return {
       bestSeconds: typeof b.bestSeconds === 'number' ? b.bestSeconds : null,
-      mostBuckets: b.mostBuckets | 0,
+      // mostBuckets is the old name for the same tally; read it so a save
+      // from before the rename keeps its personal best.
+      mostPints: (b.mostPints ?? b.mostBuckets) | 0,
       mostCrowns: b.mostCrowns | 0
     };
   } catch {
@@ -23,12 +25,12 @@ function save(b) {
   try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* storage unavailable */ }
 }
 
-// Bucket and crown records stand whether or not the run was won; the clock only
+// Pint and crown records stand whether or not the run was won; the clock only
 // counts when the Crown is actually reached.
-export function recordRun({ won, seconds, buckets, crowns }) {
+export function recordRun({ won, seconds, pints, crowns }) {
   const b = loadBests();
   if (won && (b.bestSeconds === null || seconds < b.bestSeconds)) b.bestSeconds = seconds;
-  if (buckets > b.mostBuckets) b.mostBuckets = buckets;
+  if (pints > b.mostPints) b.mostPints = pints;
   if (crowns > b.mostCrowns) b.mostCrowns = crowns;
   save(b);
   return b;
@@ -63,6 +65,6 @@ export function formatTime(s) {
 }
 
 export function bestsLine(b) {
-  if (b.bestSeconds === null && !b.mostBuckets && !b.mostCrowns) return '';
-  return `Best run ${formatTime(b.bestSeconds)} · Most buckets ${b.mostBuckets} · Most crowns ${b.mostCrowns}`;
+  if (b.bestSeconds === null && !b.mostPints && !b.mostCrowns) return '';
+  return `Best run ${formatTime(b.bestSeconds)} · Most pints ${b.mostPints} · Most crowns ${b.mostCrowns}`;
 }

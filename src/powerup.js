@@ -153,21 +153,29 @@ function drawBrew(r, g, cam) {
   const x = Math.round(g.x - cam);
   const y = Math.round(g.y + Math.sin(g.t * .12) * .8);
 
-  const glow = ctx.createRadialGradient(x + 7, y + 6, 2, x + 7, y + 6, 20);
-  glow.addColorStop(0, 'rgba(255,200,96,.42)');
+  // A pulse, which the collectible cans never have: at a glance the moving
+  // halo is what says "this one is the power-up".
+  const pulse = (Math.sin(r.tick * .15) + 1) / 2;
+  const glow = ctx.createRadialGradient(x + 7, y + 5, 2, x + 7, y + 5, 18 + pulse * 7);
+  glow.addColorStop(0, `rgba(255,200,96,${.40 + pulse * .18})`);
+  glow.addColorStop(.6, 'rgba(232,163,58,.18)');
   glow.addColorStop(1, 'rgba(169,103,26,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(x - 12, y - 12, g.w + 24, g.h + 24);
+  ctx.fillRect(x - 14, y - 16, g.w + 28, g.h + 30);
 
   ctx.fillStyle = 'rgba(18,13,40,.35)';
   ctx.fillRect(x + 1, y + g.h - 1, g.w - 2, 2);
 
-  // The head, spilling over one side so it reads as freshly poured.
-  r.px(x + 6, y - 3, 4, 1, C.foam);
-  r.px(x + 3, y - 2, 8, 1, C.foam);
-  r.px(x + 2, y - 1, 10, 1, C.foam);
-  r.px(x + 1, y, 11, 2, C.foam);
-  r.px(x + 2, y, 8, 1, '#ffffff');
+  // The head, piled high and spilling over the rim. It is deliberately
+  // oversized: the foam is the single feature no can has, so the taller it
+  // stands the less the two can be confused at speed.
+  r.px(x + 5, y - 5, 5, 1, C.foam);
+  r.px(x + 3, y - 4, 8, 1, C.foam);
+  r.px(x + 2, y - 3, 10, 2, C.foam);
+  r.px(x + 1, y - 1, 11, 3, C.foam);
+  r.px(x + 2, y - 3, 7, 1, '#ffffff');
+  r.px(x + 3, y - 1, 5, 1, '#ffffff');
+  r.px(x, y, 1, 2, C.foamLo);                  // a dribble down the side
   r.px(x + 1, y + 2, 11, 1, C.foamLo);
 
   // The beer, tapering in at the base like a shaker pint.

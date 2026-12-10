@@ -1,18 +1,18 @@
-// Crate drops: the flaming basketball that sets Charlotte Man ON FIRE, and
-// the spare timeout.
+// Crate drops: the craft beer that gets Charlotte Man HOPPED UP, and the
+// spare timeout.
 //
 // A quarter of equipment crates release each. Both pop out of the crate, land,
-// then roll — turning at walls but NOT at ledges, so a slow player can watch
-// one drop down a gap and lose it.
+// then roll — turning at walls and at sprinklers, but NOT at ledges, so a slow
+// player can watch one drop down a gap and lose it.
 
 import { T, VH, C } from './level.js';
 import { GRAVITY, burst } from './entities.js';
 import { sfx } from './audio.js';
 
-export const FIRE_CHANCE = 0.25;      // and the same again for a spare timeout
+export const BREW_CHANCE = 0.25;      // and the same again for a spare timeout
 export const LIFE_CHANCE = 0.25;
 export const POWER_TICKS = 30 * 60;   // 30 seconds on the fixed 60 Hz clock
-export const POWER_WARN = 3 * 60;     // the fire gutters over the last 3 seconds
+export const POWER_WARN = 3 * 60;     // the head goes flat over the last 3 seconds
 
 const WALK = 0.8;
 const POP = -2.6;
@@ -37,7 +37,22 @@ export function stepDrops(world, drops, p, fx, out) {
     g.hitWall = false;
     world.moveX(g, g.vx);
     world.moveY(g, g.vy);
-    g.vx = (g.hitWall ? -dir : dir) * WALK;
+
+    // Sprinklers turn a drop back the way it came, as a wall does. Hazard
+    // tiles are not solid, so without this a power-up rolls straight through
+    // a run and the only way to catch it is to stand in the water, which is
+    // not a choice but a toll. Turning it back toward the player is also the
+    // kinder outcome: they are usually behind it, chasing.
+    //
+    // The "not already over one" half matters. Reversing on contact alone
+    // makes a drop that has landed inside a run flip every tick and jitter on
+    // the spot for ever, which is worse than rolling through; this lets one
+    // that is already in the water carry on out of it.
+    const probeY = g.y + g.h - 3;
+    const ahead = world.tileAt(dir > 0 ? g.x + g.w + 1 : g.x - 1, probeY) === 6;
+    const inside = world.tileAt(g.x + g.w / 2, probeY) === 6;
+
+    g.vx = (g.hitWall || (ahead && !inside) ? -dir : dir) * WALK;
 
     if (g.y > VH + 40) return false;                 // lost down a gap
 
@@ -47,8 +62,8 @@ export function stepDrops(world, drops, p, fx, out) {
       burst(fx, g.x + 7, g.y + 6, life ? C.a300 : C.gold);
       burst(fx, g.x + 7, g.y + 6, life ? C.n100 : C.ball);
       fx.pops.push({ x: g.x - 10, y: g.y, vy: -1.1, life: 60,
-                     kind: life ? 'timeout' : 'onfire' });
-      if (life) sfx.life(); else sfx.onFire();
+                     kind: life ? 'timeout' : 'brew' });
+      if (life) sfx.life(); else sfx.brew();
       return false;
     }
     return true;
@@ -69,33 +84,36 @@ export function drawAura(r, p, cam) {
   const pulse = (Math.sin(r.tick * .18) + 1) / 2;
 
   const g = ctx.createRadialGradient(x + 5, y + 8, 2, x + 5, y + 8, 22 + pulse * 6);
-  g.addColorStop(0, 'rgba(242,193,78,.40)');
-  g.addColorStop(.55, 'rgba(210,116,46,.22)');
-  g.addColorStop(1, 'rgba(210,116,46,0)');
+  g.addColorStop(0, 'rgba(255,200,96,.42)');
+  g.addColorStop(.55, 'rgba(232,163,58,.22)');
+  g.addColorStop(1, 'rgba(169,103,26,0)');
   ctx.fillStyle = g;
   ctx.fillRect(x - 20, y - 20, p.w + 40, p.h + 40);
 
   ctx.fillStyle = pulse > .5 ? 'rgba(255,227,155,.22)' : 'rgba(242,193,78,.15)';
   ctx.fillRect(x - 2, y - 2, p.w + 4, p.h + 4);
 
-  // Flame tongues off the shoulders, each on its own phase so the fire
-  // flickers rather than pulsing as one block.
+  // A head of foam riding above the shoulders, each blob on its own phase so
+  // it churns rather than pulsing as one block.
   for (let i = 0; i < 5; i++) {
-    const h = 3 + Math.abs(Math.sin(r.tick * .22 + i * 1.7)) * 4;
-    r.px(x - 1 + i * 3, y - h, 2, h, i % 2 ? C.gold : C.ball);
-    r.px(x - 1 + i * 3, y - h, 2, 1, C.goldHi);
+    const h = 1 + Math.abs(Math.sin(r.tick * .2 + i * 1.7)) * 2;
+    // Sit it ON the head rather than above it — floating clear of him, a band
+    // this wide stops reading as froth and starts reading as a hat.
+    r.px(x - 1 + i * 3, y - h, 3, h + 1, i % 2 ? C.foam : C.foamLo);
+    r.px(x - 1 + i * 3, y - h, 3, 1, '#ffffff');
   }
 
-  // Embers orbiting, so the charge reads even against a bright tile.
-  for (let i = 0; i < 4; i++) {
-    const a = r.tick * .09 + i * (Math.PI / 2);
-    r.px(x + 5 + Math.cos(a) * 11, y + 8 + Math.sin(a) * 12, 1, 1, C.goldHi);
+  // Bubbles rising around him, so the charge reads even against a bright tile.
+  for (let i = 0; i < 5; i++) {
+    const t = (r.tick * .6 + i * 13) % 34;
+    const bx = x + 1 + ((i * 7) % 11) + Math.sin(r.tick * .08 + i) * 1.5;
+    r.px(bx, y + p.h - t * .6, 1, 1, t > 24 ? C.foamLo : C.foam);
   }
 }
 
 export function drawDrop(r, g, cam) {
   if (g.kind === 'life') drawTimeout(r, g, cam);
-  else drawFire(r, g, cam);
+  else drawBrew(r, g, cam);
 }
 
 // A spare timeout, as a ticket stub.
@@ -126,33 +144,49 @@ function drawTimeout(r, g, cam) {
   r.px(x + 10, y + 8, 2, 1, C.a700);
 }
 
-// The flaming basketball.
-function drawFire(r, g, cam) {
+// A craft beer: amber in the glass, a head that spills over the rim, and
+// bubbles going up. Drawn tall and narrow on purpose — the old pickup was a
+// flaming basketball, which at this size is just another basketball, and the
+// whole point of a power-up is that you can tell it apart at a glance.
+function drawBrew(r, g, cam) {
   const ctx = r.ctx;
   const x = Math.round(g.x - cam);
   const y = Math.round(g.y + Math.sin(g.t * .12) * .8);
 
   const glow = ctx.createRadialGradient(x + 7, y + 6, 2, x + 7, y + 6, 20);
-  glow.addColorStop(0, 'rgba(242,193,78,.40)');
-  glow.addColorStop(1, 'rgba(210,116,46,0)');
+  glow.addColorStop(0, 'rgba(255,200,96,.42)');
+  glow.addColorStop(1, 'rgba(169,103,26,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(x - 12, y - 12, g.w + 24, g.h + 24);
 
   ctx.fillStyle = 'rgba(18,13,40,.35)';
-  ctx.fillRect(x, y + g.h - 1, g.w, 2);
+  ctx.fillRect(x + 1, y + g.h - 1, g.w - 2, 2);
 
-  for (let i = 0; i < 5; i++) {                // flames first, ball sits in them
-    const h = 3 + Math.abs(Math.sin(r.tick * .25 + i * 1.5)) * 5;
-    r.px(x + 1 + i * 3, y - h + 1, 2, h, i % 2 ? C.ball : C.gold);
-    r.px(x + 1 + i * 3, y - h + 1, 2, 1, C.goldHi);
+  // The head, spilling over one side so it reads as freshly poured.
+  r.px(x + 6, y - 3, 4, 1, C.foam);
+  r.px(x + 3, y - 2, 8, 1, C.foam);
+  r.px(x + 2, y - 1, 10, 1, C.foam);
+  r.px(x + 1, y, 11, 2, C.foam);
+  r.px(x + 2, y, 8, 1, '#ffffff');
+  r.px(x + 1, y + 2, 11, 1, C.foamLo);
+
+  // The beer, tapering in at the base like a shaker pint.
+  r.px(x + 1, y + 3, 11, 7, C.brew);
+  r.px(x + 2, y + 10, 9, 1, C.brewLo);
+  r.px(x + 1, y + 3, 1, 7, C.brewHi);          // lit edge
+  r.px(x + 11, y + 3, 1, 7, C.brewLo);         // shaded edge
+  r.px(x + 2, y + 4, 1, 4, 'rgba(255,255,255,.5)');   // glint down the glass
+
+  // Bubbles climbing, each on its own phase.
+  for (let i = 0; i < 3; i++) {
+    const by = y + 9 - ((r.tick / 5 + i * 4) % 7 | 0);
+    r.px(x + 4 + i * 3, by, 1, 1, C.foam);
   }
 
-  r.px(x + 3, y + 1, 7, 1, C.ball);
-  r.px(x + 2, y + 2, 9, 1, C.ball);
-  r.px(x + 1, y + 3, 11, 6, C.ball);
-  r.px(x + 2, y + 9, 9, 1, C.ballLo);
-  r.px(x + 3, y + 10, 7, 1, C.ballLo);
-  r.px(x + 3, y + 2, 3, 1, '#e8995c');
-  r.px(x + 6, y + 1, 1, 10, C.ballLo);         // seams
-  r.px(x + 1, y + 5, 11, 1, C.ballLo);
+  // A plain label band — a craft beer, nobody's in particular.
+  r.px(x + 3, y + 6, 7, 3, C.a700);
+  r.px(x + 3, y + 6, 7, 1, C.a500);
+  r.px(x + 5, y + 7, 3, 1, C.goldHi);
+
+  r.px(x + 2, y + 11, 9, 1, C.n400);           // the foot of the glass
 }

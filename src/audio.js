@@ -71,8 +71,10 @@ export const sfx = {
   bossHit: () => beep(620, .12, 'square', .05),
   bossDown:() => { beep(880, .16, 'triangle'); beepLater(160, 1180, .3, 'triangle'); },
   drop:    () => { beep(440, .1, 'triangle', .05); beepLater(100, 660, .14, 'triangle', .045); },
-  onFire:  () => { beep(660, .1, 'triangle', .06); beepLater(90, 880, .1, 'triangle', .055);
-                   beepLater(180, 1320, .26, 'triangle', .05); },
+  // The pour: a rising arpeggio with a fizz of high square on the tail.
+  brew:    () => { beep(660, .1, 'triangle', .06); beepLater(90, 880, .1, 'triangle', .055);
+                   beepLater(180, 1320, .26, 'triangle', .05);
+                   beepLater(230, 2100, .1, 'square', .02); },
   discharge:() => { beep(420, .18, 'square', .04); beepLater(120, 260, .24, 'square', .035); },
   life:    () => { beep(784, .1, 'triangle', .055); beepLater(95, 988, .1, 'triangle', .05);
                    beepLater(190, 1175, .3, 'triangle', .05); },

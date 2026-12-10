@@ -180,9 +180,9 @@ export function drawShot(r, o, cam) {
 
 const POP_TEXT = {
   crown: '+1 CROWN', plus: '+1', boss: 'JUMBOTRON DOWN — +5 CROWNS', tackled: 'TACKLED',
-  onfire: 'ON FIRE!', timeout: '+1 TIMEOUT', passes: '+2 PASSES'
+  brew: 'HOPPED UP!', timeout: '+1 TIMEOUT', passes: '+2 PASSES'
 };
-const POP_COLOR = { crown: C.gold, plus: C.n200, onfire: C.ball, timeout: C.a300,
+const POP_COLOR = { crown: C.gold, plus: C.n200, brew: C.brewHi, timeout: C.a300,
                     passes: C.ball };
 
 export function drawPops(r, pops, cam) {

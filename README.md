@@ -22,22 +22,23 @@ with three seconds of invulnerability. The world keeps its state: enemies you ta
 down, crates you opened stay open, and damage dealt to the boss sticks. Bucket and crown
 totals carry over. You get three timeouts, and can hold up to five.
 
-Head-butt an equipment crate and a quarter of the time it releases a **flaming basketball**,
-a quarter of the time a **spare timeout**, and otherwise it may hand you a **helmet** — a
-one-hit guard that also saves you from the field sprinklers.
+Head-butt an equipment crate and a quarter of the time it releases a **craft beer**, a
+quarter of the time a **spare timeout**, a quarter of the time **two more passes**, and
+otherwise it may hand you a **helmet** — a one-hit guard that also saves you from the field
+sprinklers.
 
-### ON FIRE
+### HOPPED UP
 
-Roughly one in four crates releases a **flaming basketball**. It pops out, lands, and rolls
-along the ground, turning at walls but not at ledges — so take too long and you can watch it
-roll into a gap and lose it.
+Roughly one in four crates releases a **craft beer**. It pops out, lands, and rolls along the
+ground, turning at walls but not at ledges — so take too long and you can watch it roll into
+a gap and lose it.
 
-Catch it and Charlotte Man is **on fire for 30 seconds**: he burns, and any enemy he touches
-is tackled on contact without having to be stomped. The flames gutter over the last three
-seconds as a warning.
+Catch it and Charlotte Man is **hopped up for 30 seconds**: he runs in a head of foam, and
+any enemy he touches is tackled on contact without having to be stomped. The foam goes flat
+over the last three seconds as a warning.
 
 It does not make him immortal. Sprinklers and open gaps still end a run, and Jumbotron Max
-and its t-shirt cannon will knock the fire straight out of him.
+and its t-shirt cannon will knock it straight out of him.
 
 ## The score
 
@@ -101,7 +102,7 @@ python3 -m http.server 8000
 | `src/level.js` | palette, constants and level data |
 | `src/render.js` | skyline, tiles, the trophy, the hero |
 | `src/sprites.js` | enemy, pickup and boss art |
-| `src/powerup.js` | the flaming basketball and the charge it grants |
+| `src/powerup.js` | the craft beer and the charge it grants |
 | `src/music.js` | the generated score |
 | `src/audio.js` | sound effects and the master volume bus |
 | `src/touch.js` | on-screen controls for touch devices |

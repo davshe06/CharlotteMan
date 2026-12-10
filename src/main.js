@@ -9,7 +9,7 @@ import { makePlayer, makeFx, stepPlayer, stepFx, makeEnemies, stepEnemies,
          openGate } from './entities.js';
 import { drawEnemy, drawBall, drawCrown, drawPops, drawBoss, drawShot,
          drawPass, drawRings } from './sprites.js';
-import { FIRE_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
+import { BREW_CHANCE, LIFE_CHANCE, POWER_TICKS, makeDrop, stepDrops,
          auraVisible, drawAura, drawDrop } from './powerup.js';
 import { sfx, context as audioContext, setVolume } from './audio.js';
 import { loadBests, recordRun, bestsLine, loadMuted, saveMuted,
@@ -186,13 +186,13 @@ function step() {
   // quarter each rather than compounding.
   if (out.crate) {
     const roll = Math.random();
-    if (roll < FIRE_CHANCE) {
-      game.drops.push(makeDrop('fire', out.crate.c, out.crate.r));
+    if (roll < BREW_CHANCE) {
+      game.drops.push(makeDrop('brew', out.crate.c, out.crate.r));
       sfx.drop();
-    } else if (roll < FIRE_CHANCE + LIFE_CHANCE) {
+    } else if (roll < BREW_CHANCE + LIFE_CHANCE) {
       game.drops.push(makeDrop('life', out.crate.c, out.crate.r));
       sfx.drop();
-    } else if (roll < FIRE_CHANCE + LIFE_CHANCE + .25) {
+    } else if (roll < BREW_CHANCE + LIFE_CHANCE + .25) {
       state.passes += 2;
       fx.pops.push({ x: out.crate.c * T, y: out.crate.r * T - 4, vy: -.9, life: 60, kind: 'passes' });
       sfx.drop();

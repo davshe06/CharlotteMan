@@ -171,7 +171,7 @@ export function stepPlayer(world, p, keys, fx, out) {
 
 // One hit: the helmet absorbs it and grants brief invulnerability, otherwise
 // the run ends and the death arc plays out in stepPlayer.
-// source: 'enemy' (absorbed while on fire), 'hazard' (field sprinklers) or 'fall'.
+// source: 'enemy' (absorbed while hopped up), 'hazard' (field sprinklers) or 'fall'.
 export function hurt(p, fx, source = 'fall') {
   if (p.invuln > 0 || p.dead) return;
 
@@ -247,7 +247,7 @@ export function stepEnemies(world, enemies, p, fx) {
     const stomped = (p.vy > 1.2 && p.y + p.h - p.vy <= e.y + 7) || p.dunk;
     if (stomped || p.power > 0) {
       e.alive = false;
-      // Ploughing through on fire does not bounce, and neither does a dunk —
+      // Ploughing through hopped up does not bounce, and neither does a dunk —
       // a slam that pops you back up is not a slam.
       if (stomped && !p.dunk) p.vy = -5.6;
       fx.pops.push({ x: e.x, y: e.y, vy: -1, life: 30, kind: 'tackled' });
